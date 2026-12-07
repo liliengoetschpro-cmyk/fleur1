@@ -1,0 +1,2857 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FloraPro — L'Assistant des Fleuristes</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Polices Google Fonts : Playfair Display & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Icônes Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Configuration du thème atelier de fleuriste -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        forest: '#1B4332',
+                        forestDark: '#122E22',
+                        sage: '#52796F',
+                        sageLight: '#E8F0ED',
+                        cream: '#FAF8F5',
+                        creamDark: '#EFEAE0',
+                        terracotta: '#C86D51',
+                        terracottaHover: '#B35D43',
+                        terracottaLight: '#F9EBE6',
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #FAF8F5;
+            color: #1F2937;
+            font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, h4, .font-serif {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FAF8F5;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C7D3CE;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52796F;
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeSlideUp 0.25s ease-out forwards;
+        }
+        /* Mise en page dédiée à l'impression de la carte d'entretien client */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #printable-care-card, #printable-care-card * {
+                visibility: visible;
+            }
+            #printable-care-card {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                max-width: 100%;
+                margin: 0;
+                padding: 28px;
+                box-shadow: none !important;
+                border: 2px solid #1B4332 !important;
+                border-radius: 16px !important;
+                background: #FFFFFF !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-6">
+
+    <!-- ==================== EN-TÊTE & NAVIGATION DESKTOP ==================== -->
+    <header class="sticky top-0 z-30 bg-forest text-cream shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Identité FloraPro -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('scanner')">
+                    <div class="w-10 h-10 rounded-xl bg-terracotta flex items-center justify-center shadow-sm">
+                        <i data-lucide="flower-2" class="w-5 h-5 text-white"></i>
+                    </div>
+                    <div>
+                        <span class="font-serif text-xl font-bold tracking-wide block leading-none">FloraPro</span>
+                        <span class="text-[11px] text-sageLight/80 uppercase tracking-widest">L'Assistant des Fleuristes</span>
+                    </div>
+                </div>
+
+                <!-- Navigation principale sur ordinateur -->
+                <nav class="hidden md:flex items-center gap-2">
+                    <button type="button" onclick="switchTab('scanner')" id="nav-desktop-scanner" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                        Scanner Photo IA
+                    </button>
+                    <button type="button" onclick="switchTab('database')" id="nav-desktop-database" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all">
+                        <i data-lucide="book-open" class="w-4 h-4"></i>
+                        Base de données
+                    </button>
+                    <button type="button" onclick="switchTab('calendar')" id="nav-desktop-calendar" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all">
+                        <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                        Calendrier Saisons
+                    </button>
+                    <button type="button" onclick="switchTab('favorites')" id="nav-desktop-favorites" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all">
+                        <i data-lucide="store" class="w-4 h-4"></i>
+                        Ma Boutique
+                        <span id="fav-count-desktop" class="ml-1 bg-terracotta text-white text-xs px-2 py-0.5 rounded-full font-bold">0</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== CONTENU PRINCIPAL ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- =================================================================== -->
+        <!-- ONGLET 1 : SCANNER PHOTO IA (MOBILE NATIF + WEBCAM + GALERIE + D&D) -->
+        <!-- =================================================================== -->
+        <section id="tab-scanner" class="tab-content animate-fade-in">
+            <div class="max-w-3xl mx-auto">
+                <div class="text-center mb-6">
+                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-terracotta bg-terracottaLight px-3 py-1 rounded-full mb-2">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        Reconnaissance Botanique IA
+                    </span>
+                    <h1 class="font-serif text-3xl sm:text-4xl font-bold text-forest mb-2">Identifier une fleur ou une plante</h1>
+                    <p class="text-sage text-sm sm:text-base max-w-xl mx-auto">
+                        Photographiez un végétal ou importez une image : FloraPro la compresse automatiquement, identifie l'espèce et affiche tous les conseils d'atelier et d'entretien client.
+                    </p>
+                </div>
+
+                <!-- Carte principale Scanner -->
+                <div class="bg-white rounded-3xl shadow-sm border border-creamDark p-5 sm:p-8">
+
+                    <!-- Inputs cachés : 1) Appareil photo natif mobile, 2) Import galerie -->
+                    <input type="file" id="native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleFileInput(event)">
+                    <input type="file" id="gallery-file-input" accept="image/*" class="hidden" onchange="handleFileInput(event)">
+
+                    <!-- MODE 2 : CAMÉRA EN DIRECT (WEBCAM / getUserMedia) -->
+                    <div id="live-camera-box" class="hidden mb-5">
+                        <div class="relative rounded-2xl overflow-hidden bg-black aspect-[4/3] sm:aspect-video flex items-center justify-center shadow-inner">
+                            <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+
+                            <!-- Indicateur état flux vidéo -->
+                            <div id="camera-status-pill" class="absolute top-3 left-3 bg-black/70 backdrop-blur-sm text-white text-xs px-3 py-1.5 rounded-full flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                                <span>Démarrage de la caméra...</span>
+                            </div>
+
+                            <!-- Boutons contrôle caméra -->
+                            <div class="absolute bottom-4 inset-x-0 flex items-center justify-center gap-5 px-4">
+                                <button type="button" onclick="stopLiveCamera(true)" class="p-3.5 rounded-full bg-black/70 hover:bg-black/90 text-white transition" title="Fermer la caméra">
+                                    <i data-lucide="x" class="w-5 h-5"></i>
+                                </button>
+                                <button type="button" id="btn-capture-live" onclick="captureFromLiveCamera()" disabled class="w-16 h-16 rounded-full bg-white border-4 border-terracotta flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition disabled:opacity-40" title="Prendre la photo">
+                                    <div class="w-12 h-12 rounded-full bg-terracotta"></div>
+                                </button>
+                                <button type="button" onclick="switchLiveCameraFacing()" class="p-3.5 rounded-full bg-black/70 hover:bg-black/90 text-white transition" title="Inverser caméra avant / arrière">
+                                    <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ZONE DE CAPTURE INITIALE + DRAG & DROP -->
+                    <div id="scanner-dropzone"
+                         class="border-2 border-dashed border-sage/40 rounded-2xl p-6 sm:p-8 text-center bg-cream/60 hover:bg-sageLight/30 transition-colors"
+                         ondragover="event.preventDefault(); this.classList.add('border-forest', 'bg-sageLight/60');"
+                         ondragleave="this.classList.remove('border-forest', 'bg-sageLight/60');"
+                         ondrop="handleDropFile(event)">
+
+                        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-sageLight text-forest flex items-center justify-center shadow-sm">
+                            <i data-lucide="scan-search" class="w-8 h-8"></i>
+                        </div>
+                        <h2 class="font-serif text-xl sm:text-2xl font-semibold text-forest mb-1">Prenez une photo ou déposez un fichier</h2>
+                        <p class="text-xs sm:text-sm text-gray-500 mb-6">L'analyse démarre instantanément après la prise de vue. Compatible iOS, Android et ordinateur.</p>
+
+                        <!-- Boutons d'acquisition principaux -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                            <!-- Mode 1 : Appareil photo natif (sans blocage d'iframe sur smartphone) -->
+                            <button type="button" onclick="openNativeCamera()" class="flex items-center justify-center gap-2 bg-terracotta hover:bg-terracottaHover text-white font-semibold px-4 py-3.5 rounded-xl shadow-sm transition text-sm">
+                                <i data-lucide="camera" class="w-5 h-5 shrink-0"></i>
+                                <span>Prendre une photo</span>
+                            </button>
+
+                            <!-- Mode 2 : Caméra en direct (Webcam) -->
+                            <button type="button" onclick="startLiveCamera()" class="flex items-center justify-center gap-2 bg-forest hover:bg-forestDark text-white font-semibold px-4 py-3.5 rounded-xl shadow-sm transition text-sm">
+                                <i data-lucide="video" class="w-5 h-5 shrink-0"></i>
+                                <span>Caméra en direct</span>
+                            </button>
+
+                            <!-- Mode 3 : Importer depuis la galerie -->
+                            <button type="button" onclick="openGalleryUpload()" class="flex items-center justify-center gap-2 bg-white hover:bg-creamDark text-forest border border-forest/20 font-semibold px-4 py-3.5 rounded-xl shadow-sm transition text-sm">
+                                <i data-lucide="image-plus" class="w-5 h-5 shrink-0"></i>
+                                <span>Importer galerie</span>
+                            </button>
+                        </div>
+
+                        <!-- Outils pratiques : test exemple + bascule recherche par nom -->
+                        <div class="pt-4 border-t border-sage/20 flex flex-wrap items-center justify-center gap-3 text-xs">
+                            <button type="button" onclick="runSampleFlowerTest('tournesol')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-creamDark text-forest hover:border-forest/40 font-medium transition shadow-sm">
+                                <span>🌻</span>
+                                <span>Tester avec une photo d'exemple</span>
+                            </button>
+                            <button type="button" onclick="switchToTextSearchFallback()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sageLight/70 text-forest hover:bg-sageLight font-medium transition">
+                                <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                                <span>Photo floue ? Rechercher par nom</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ZONE D'APERÇU + CHARGEMENT + BOUTONS D'ACTION -->
+                    <div id="scanner-preview-box" class="hidden">
+                        <div class="relative rounded-2xl overflow-hidden bg-creamDark mb-4 max-h-80 sm:max-h-96 flex items-center justify-center border border-creamDark">
+                            <img id="scanner-preview-img" src="" alt="Aperçu de la fleur photographiée" class="max-h-80 sm:max-h-96 w-auto object-contain">
+                            <button type="button" onclick="resetScanner()" class="absolute top-3 right-3 bg-black/65 hover:bg-black/85 text-white p-2.5 rounded-full transition shadow" title="Effacer et reprendre une photo">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                            <div id="scanner-meta-badge" class="hidden absolute bottom-3 left-3 bg-black/65 backdrop-blur-sm text-white text-[11px] font-medium px-3 py-1 rounded-full"></div>
+                        </div>
+
+                        <!-- Indicateur de chargement clair (Compression puis Analyse Gemini) -->
+                        <div id="scanner-loading-box" class="hidden rounded-2xl bg-sageLight/70 border border-sage/25 p-6 text-center mb-4">
+                            <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-white text-forest shadow-sm mb-3 animate-spin">
+                                <i data-lucide="loader-2" class="w-6 h-6"></i>
+                            </div>
+                            <h3 id="scanner-loading-title" class="font-serif text-lg font-bold text-forest">Préparation de la photo...</h3>
+                            <p id="scanner-loading-desc" class="text-xs sm:text-sm text-sage mt-1">Redimensionnement et compression JPEG optimale en cours.</p>
+                        </div>
+
+                        <!-- Actions après aperçu -->
+                        <div id="scanner-preview-actions" class="flex flex-col sm:flex-row gap-3">
+                            <button type="button" id="btn-reanalyze" onclick="analyzePreparedPhoto()" class="flex-1 flex items-center justify-center gap-2 bg-terracotta hover:bg-terracottaHover text-white font-semibold py-3.5 px-5 rounded-xl shadow-sm transition text-sm">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                <span>Relancer l'analyse</span>
+                            </button>
+                            <button type="button" onclick="openNativeCamera()" class="flex items-center justify-center gap-2 bg-forest hover:bg-forestDark text-white font-medium py-3.5 px-5 rounded-xl transition text-sm">
+                                <i data-lucide="camera" class="w-4 h-4"></i>
+                                <span>Nouvelle photo</span>
+                            </button>
+                            <button type="button" onclick="switchToTextSearchFallback()" class="flex items-center justify-center gap-2 bg-sageLight hover:bg-sage/20 text-forest font-medium py-3.5 px-4 rounded-xl transition text-sm">
+                                <i data-lucide="search" class="w-4 h-4"></i>
+                                <span>Par nom</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- AFFICHAGE D'ERREUR PRÉCIS ET LISIBLE (JAMAIS SILENCIEUX) -->
+                    <div id="scanner-error-box" class="hidden mt-4 p-4 sm:p-5 rounded-2xl bg-red-50 border border-red-200 text-red-900 text-sm">
+                        <div class="flex items-start gap-3">
+                            <i data-lucide="alert-triangle" class="w-5 h-5 text-red-600 shrink-0 mt-0.5"></i>
+                            <div class="flex-1 min-w-0">
+                                <p id="scanner-error-title" class="font-bold text-red-900 mb-1">Erreur lors de l'analyse photo</p>
+                                <p id="scanner-error-message" class="text-red-800 leading-relaxed"></p>
+                                <p id="scanner-error-detail" class="hidden mt-2 text-[11px] font-mono bg-red-100/90 text-red-900 px-3 py-1.5 rounded-lg break-words"></p>
+                                <div class="flex flex-wrap gap-2 mt-3">
+                                    <button type="button" id="btn-error-retry" onclick="analyzePreparedPhoto()" class="hidden inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-xl text-xs transition">
+                                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                                        Réessayer l'analyse
+                                    </button>
+                                    <button type="button" id="btn-error-native" onclick="openNativeCamera()" class="hidden inline-flex items-center gap-1.5 bg-forest hover:bg-forestDark text-white font-semibold px-4 py-2 rounded-xl text-xs transition">
+                                        <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                                        Prendre une photo (natif)
+                                    </button>
+                                    <button type="button" onclick="switchToTextSearchFallback()" class="inline-flex items-center gap-1.5 bg-white border border-red-200 hover:bg-red-100/50 text-red-900 font-semibold px-4 py-2 rounded-xl text-xs transition">
+                                        <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                                        Rechercher par nom
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RÉSULTAT DÉTAILLÉ IMMÉDIAT DU SCANNER -->
+                <div id="scanner-result-box" class="hidden mt-6 animate-fade-in"></div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- ONGLET 2 : BASE DE DONNÉES BOTANIQUE + RECHERCHE IA + AJOUT MANUEL  -->
+        <!-- =================================================================== -->
+        <section id="tab-database" class="tab-content hidden animate-fade-in">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+                <div>
+                    <h1 class="font-serif text-3xl font-bold text-forest mb-1">Base de données botanique</h1>
+                    <p class="text-sage text-sm">20 incontournables de fleuristerie pré-enregistrés, recherche IA instantanée et fiches personnalisées.</p>
+                </div>
+                <button type="button" onclick="openAddModal()" class="inline-flex items-center justify-center gap-2 bg-forest hover:bg-forestDark text-white text-sm font-semibold px-5 py-3 rounded-xl shadow-sm transition shrink-0">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    Ajouter manuellement
+                </button>
+            </div>
+
+            <!-- Barre de recherche & filtres combinables -->
+            <div class="bg-white rounded-2xl shadow-sm border border-creamDark p-4 mb-6 space-y-4">
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-5 h-5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="db-search-input" oninput="renderDatabase()" onkeydown="if(event.key==='Enter'){ event.preventDefault(); searchPlantWithAI(); }"
+                               placeholder="Nom commun, nom latin ou famille (ex: Pivoine, Lisianthus, Calathea, Orchidée)..."
+                               class="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-200 bg-cream/50 focus:bg-white focus:border-forest focus:ring-2 focus:ring-forest/10 outline-none text-sm transition">
+                    </div>
+                    <button type="button" onclick="searchPlantWithAI()" class="inline-flex items-center justify-center gap-2 bg-terracotta hover:bg-terracottaHover text-white text-sm font-semibold px-5 py-3 rounded-xl shadow-sm transition shrink-0">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        Rechercher avec l'IA
+                    </button>
+                </div>
+
+                <!-- Filtres combinables -->
+                <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                    <select id="filter-category" onchange="renderDatabase()" class="text-xs sm:text-sm bg-cream border border-creamDark rounded-xl px-3.5 py-2 text-forest font-medium outline-none focus:border-forest">
+                        <option value="all">Toutes catégories</option>
+                        <option value="Fleur coupée">Fleur coupée</option>
+                        <option value="Plante verte">Plante verte</option>
+                        <option value="Plante fleurie">Plante fleurie</option>
+                        <option value="Feuillage">Feuillage</option>
+                    </select>
+
+                    <select id="filter-season" onchange="renderDatabase()" class="text-xs sm:text-sm bg-cream border border-creamDark rounded-xl px-3.5 py-2 text-forest font-medium outline-none focus:border-forest">
+                        <option value="all">Toutes saisons</option>
+                        <option value="Printemps">Printemps</option>
+                        <option value="Été">Été</option>
+                        <option value="Automne">Automne</option>
+                        <option value="Hiver">Hiver</option>
+                        <option value="Toute l'année">Toute l'année</option>
+                    </select>
+
+                    <select id="filter-difficulty" onchange="renderDatabase()" class="text-xs sm:text-sm bg-cream border border-creamDark rounded-xl px-3.5 py-2 text-forest font-medium outline-none focus:border-forest">
+                        <option value="all">Toutes difficultés</option>
+                        <option value="Facile">Facile</option>
+                        <option value="Modéré">Modéré</option>
+                        <option value="Expert">Expert</option>
+                    </select>
+
+                    <label class="inline-flex items-center gap-2 text-xs sm:text-sm bg-cream border border-creamDark rounded-xl px-3.5 py-2 text-forest font-medium cursor-pointer select-none hover:bg-sageLight/50 transition">
+                        <input type="checkbox" id="filter-pet-friendly" onchange="renderDatabase()" class="rounded text-forest focus:ring-forest">
+                        <span>🐾 Pet-friendly</span>
+                    </label>
+
+                    <button type="button" onclick="resetDatabaseFilters()" class="text-xs text-sage hover:text-forest underline ml-auto px-2 py-1">Réinitialiser</button>
+                </div>
+            </div>
+
+            <!-- Chargement Recherche IA -->
+            <div id="db-ai-loading" class="hidden bg-white rounded-2xl border border-terracotta/30 p-7 text-center mb-6">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-terracottaLight text-terracotta mb-3 animate-spin">
+                    <i data-lucide="loader-2" class="w-6 h-6"></i>
+                </div>
+                <h3 class="font-serif text-lg font-semibold text-forest">Rédaction de la fiche botanique par l'IA...</h3>
+                <p class="text-sm text-gray-500 mt-1">Collecte de la famille, saisonnalité, entretien client et conseils pro d'atelier.</p>
+            </div>
+
+            <!-- Erreur Recherche IA -->
+            <div id="db-ai-error" class="hidden mb-6 p-4 rounded-2xl bg-red-50 border border-red-200 text-red-900 text-sm flex items-start gap-3">
+                <i data-lucide="alert-circle" class="w-5 h-5 text-red-600 shrink-0 mt-0.5"></i>
+                <div class="flex-1">
+                    <p id="db-ai-error-msg" class="font-semibold"></p>
+                    <p id="db-ai-error-detail" class="text-[11px] font-mono text-red-800 mt-1"></p>
+                    <button type="button" onclick="searchPlantWithAI()" class="mt-2 inline-flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3.5 py-1.5 rounded-lg transition">
+                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Réessayer
+                    </button>
+                </div>
+            </div>
+
+            <!-- Résultat Recherche IA -->
+            <div id="db-ai-result" class="hidden mb-6 animate-fade-in"></div>
+
+            <!-- Compteur -->
+            <div class="flex items-center justify-between mb-4 text-xs font-semibold text-sage">
+                <span id="db-count">0 fiches</span>
+            </div>
+
+            <!-- Grille de fiches -->
+            <div id="db-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+            <!-- État vide avec proposition IA -->
+            <div id="db-empty" class="hidden bg-white rounded-3xl border border-creamDark p-10 text-center">
+                <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-sageLight text-forest flex items-center justify-center">
+                    <i data-lucide="sprout" class="w-7 h-7"></i>
+                </div>
+                <h3 class="font-serif text-xl font-semibold text-forest mb-2">Aucune plante trouvée dans votre base locale</h3>
+                <p class="text-sm text-gray-500 mb-6">Générez automatiquement une fiche fleuriste complète avec l'IA et ajoutez-la à votre base en un clic.</p>
+                <button type="button" onclick="searchPlantWithAI()" class="inline-flex items-center gap-2 bg-terracotta hover:bg-terracottaHover text-white font-semibold px-6 py-3 rounded-xl shadow-sm transition">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    Rechercher « <span id="db-empty-term"></span> » avec l'IA
+                </button>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- ONGLET 3 : CALENDRIER DES SAISONS & PICS DE QUALITÉ                 -->
+        <!-- =================================================================== -->
+        <section id="tab-calendar" class="tab-content hidden animate-fade-in">
+            <div class="mb-6">
+                <h1 class="font-serif text-3xl font-bold text-forest mb-1">Calendrier des Saisons</h1>
+                <p class="text-sage text-sm">Visualisez les fleurs disponibles par saison et repérez leurs pics de qualité pour vos commandes et bouquets.</p>
+            </div>
+
+            <!-- Sélecteur des saisons -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+                <button type="button" onclick="selectCalendarSeason('Printemps')" id="cal-btn-Printemps" class="cal-season-btn p-4 rounded-2xl border text-left transition flex items-center gap-3">
+                    <span class="text-2xl">🌸</span>
+                    <div>
+                        <div class="font-serif font-bold text-sm sm:text-base">Printemps</div>
+                        <div class="text-[11px] opacity-75">Mars – Mai</div>
+                    </div>
+                </button>
+                <button type="button" onclick="selectCalendarSeason('Été')" id="cal-btn-Été" class="cal-season-btn p-4 rounded-2xl border text-left transition flex items-center gap-3">
+                    <span class="text-2xl">☀️</span>
+                    <div>
+                        <div class="font-serif font-bold text-sm sm:text-base">Été</div>
+                        <div class="text-[11px] opacity-75">Juin – Août</div>
+                    </div>
+                </button>
+                <button type="button" onclick="selectCalendarSeason('Automne')" id="cal-btn-Automne" class="cal-season-btn p-4 rounded-2xl border text-left transition flex items-center gap-3">
+                    <span class="text-2xl">🍂</span>
+                    <div>
+                        <div class="font-serif font-bold text-sm sm:text-base">Automne</div>
+                        <div class="text-[11px] opacity-75">Sept – Nov</div>
+                    </div>
+                </button>
+                <button type="button" onclick="selectCalendarSeason('Hiver')" id="cal-btn-Hiver" class="cal-season-btn p-4 rounded-2xl border text-left transition flex items-center gap-3">
+                    <span class="text-2xl">❄️</span>
+                    <div>
+                        <div class="font-serif font-bold text-sm sm:text-base">Hiver</div>
+                        <div class="text-[11px] opacity-75">Déc – Fév</div>
+                    </div>
+                </button>
+                <button type="button" onclick="selectCalendarSeason('Toute l\'année')" id="cal-btn-Toute" class="cal-season-btn col-span-2 sm:col-span-1 p-4 rounded-2xl border text-left transition flex items-center gap-3">
+                    <span class="text-2xl">🌿</span>
+                    <div>
+                        <div class="font-serif font-bold text-sm sm:text-base">Toute l'année</div>
+                        <div class="text-[11px] opacity-75">Permanentes</div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Encart conseil saisonnier -->
+            <div id="calendar-season-banner" class="bg-sageLight/70 border border-sage/20 rounded-2xl p-4 mb-6 flex items-start gap-3">
+                <i data-lucide="award" class="w-5 h-5 text-terracotta shrink-0 mt-0.5"></i>
+                <div class="text-sm text-forest">
+                    <strong id="calendar-banner-title"></strong>
+                    <p id="calendar-banner-desc" class="text-xs sm:text-sm text-sage mt-0.5"></p>
+                </div>
+            </div>
+
+            <div id="calendar-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- ONGLET 4 : MA BOUTIQUE / FAVORIS & FICHES AJOUTÉES                  -->
+        <!-- =================================================================== -->
+        <section id="tab-favorites" class="tab-content hidden animate-fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+                <div>
+                    <h1 class="font-serif text-3xl font-bold text-forest mb-1">Ma Boutique & Favoris</h1>
+                    <p class="text-sage text-sm">Vos variétés épinglées pour le comptoir ainsi que vos fiches ajoutées par scan IA ou saisie manuelle.</p>
+                </div>
+                <div class="inline-flex bg-white border border-creamDark rounded-xl p-1 self-start">
+                    <button type="button" onclick="setShopView('favs')" id="shop-tab-favs" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">Favoris (<span id="shop-fav-num">0</span>)</button>
+                    <button type="button" onclick="setShopView('custom')" id="shop-tab-custom" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">Mes ajouts (<span id="shop-custom-num">0</span>)</button>
+                </div>
+            </div>
+
+            <div id="favorites-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+            <div id="favorites-empty" class="hidden bg-white rounded-3xl border border-creamDark p-12 text-center">
+                <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-terracottaLight text-terracotta flex items-center justify-center">
+                    <i data-lucide="star" class="w-7 h-7"></i>
+                </div>
+                <h3 id="favorites-empty-title" class="font-serif text-xl font-semibold text-forest mb-2">Aucun favori pour le moment</h3>
+                <p id="favorites-empty-desc" class="text-sm text-gray-500 mb-6">Épinglez vos fleurs phares depuis la base de données pour les retrouver instantanément en boutique.</p>
+                <button type="button" onclick="switchTab('database')" class="inline-flex items-center gap-2 bg-forest hover:bg-forestDark text-white font-medium px-6 py-3 rounded-xl transition">
+                    Explorer la base de données
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== NAVIGATION MOBILE (BARRE BASSE) ==================== -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-creamDark shadow-[0_-4px_14px_rgba(0,0,0,0.06)] px-2 py-1.5 flex justify-around items-center">
+        <button type="button" onclick="switchTab('scanner')" id="nav-mobile-scanner" class="nav-btn-mobile flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-[11px] font-medium transition">
+            <i data-lucide="camera" class="w-5 h-5"></i>
+            <span>Scanner</span>
+        </button>
+        <button type="button" onclick="switchTab('database')" id="nav-mobile-database" class="nav-btn-mobile flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-[11px] font-medium transition">
+            <i data-lucide="book-open" class="w-5 h-5"></i>
+            <span>Base</span>
+        </button>
+        <button type="button" onclick="switchTab('calendar')" id="nav-mobile-calendar" class="nav-btn-mobile flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-[11px] font-medium transition">
+            <i data-lucide="calendar-days" class="w-5 h-5"></i>
+            <span>Saisons</span>
+        </button>
+        <button type="button" onclick="switchTab('favorites')" id="nav-mobile-favorites" class="nav-btn-mobile relative flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-[11px] font-medium transition">
+            <i data-lucide="store" class="w-5 h-5"></i>
+            <span>Boutique</span>
+            <span id="fav-count-mobile" class="hidden absolute top-0.5 right-2 bg-terracotta text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">0</span>
+        </button>
+    </nav>
+
+    <!-- ==================== MODALE : FICHE DÉTAILLÉE ==================== -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto" onclick="if(event.target === this) closeDetailModal()">
+        <div class="bg-cream w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col animate-fade-in">
+            <!-- En-tête fiche -->
+            <div class="bg-forest text-cream px-6 py-5 flex items-start justify-between gap-4 shrink-0">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2 mb-1.5" id="modal-badges"></div>
+                    <h2 id="modal-title" class="font-serif text-2xl sm:text-3xl font-bold leading-tight"></h2>
+                    <p id="modal-subtitle" class="text-sageLight/85 text-sm mt-0.5"></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" id="modal-fav-btn" onclick="toggleFavoriteFromModal()" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="Épingler dans Ma Boutique">
+                        <i data-lucide="star" class="w-5 h-5"></i>
+                    </button>
+                    <button type="button" onclick="closeDetailModal()" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" title="Fermer">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Contenu scrollable -->
+            <div id="modal-body" class="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1"></div>
+
+            <!-- Pied de fiche -->
+            <div class="bg-white border-t border-creamDark px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="flex flex-wrap items-center gap-2 flex-1">
+                    <button type="button" onclick="openCareCardForCurrentDetail()" class="inline-flex items-center justify-center gap-2 bg-terracotta hover:bg-terracottaHover text-white font-semibold px-5 py-2.5 rounded-xl shadow-sm transition text-sm">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        Carte d'entretien client
+                    </button>
+                    <button type="button" id="modal-delete-btn" onclick="deleteCurrentCustomPlant()" class="hidden inline-flex items-center justify-center gap-1.5 bg-red-50 hover:bg-red-100 text-red-700 font-semibold px-4 py-2.5 rounded-xl transition text-sm">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        Supprimer cette fiche
+                    </button>
+                </div>
+                <button type="button" onclick="closeDetailModal()" class="px-5 py-2.5 rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 font-medium text-sm transition">
+                    Fermer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE : GÉNÉRATEUR CARTE D'ENTRETIEN CLIENT ==================== -->
+    <div id="care-card-modal" class="fixed inset-0 z-[60] hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" onclick="if(event.target === this) closeCareCardModal()">
+        <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 bg-creamDark/60 border-b border-creamDark flex items-center justify-between">
+                <h3 class="font-serif font-bold text-forest text-lg">Carte d'entretien client</h3>
+                <button type="button" onclick="closeCareCardModal()" class="p-1.5 rounded-lg hover:bg-black/5 text-gray-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6">
+                <!-- Zone imprimable dédiée -->
+                <div id="printable-care-card" class="border-2 border-forest/25 rounded-2xl p-6 bg-cream/40">
+                    <div class="flex items-center justify-between border-b border-forest/15 pb-3 mb-4">
+                        <div>
+                            <span class="text-[10px] uppercase tracking-widest text-terracotta font-bold">Conseils de votre fleuriste</span>
+                            <h4 id="card-plant-name" class="font-serif text-2xl font-bold text-forest leading-tight"></h4>
+                            <p id="card-plant-latin" class="text-xs italic text-sage"></p>
+                        </div>
+                        <div class="w-11 h-11 rounded-full bg-forest text-cream flex items-center justify-center shrink-0">
+                            <i data-lucide="flower-2" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+
+                    <div id="card-plant-content" class="space-y-2.5 text-sm text-gray-700 leading-relaxed"></div>
+
+                    <div class="mt-5 pt-3 border-t border-forest/15 flex items-center justify-between gap-2 text-[11px] text-sage">
+                        <span id="card-plant-language" class="italic"></span>
+                        <span class="font-semibold text-forest shrink-0">FloraPro Atelier</span>
+                    </div>
+                </div>
+
+                <!-- Actions imprimer / copier -->
+                <div class="flex flex-col sm:flex-row gap-3 mt-5">
+                    <button type="button" onclick="window.print()" class="flex-1 inline-flex items-center justify-center gap-2 bg-forest hover:bg-forestDark text-white font-semibold py-3 px-4 rounded-xl transition text-sm">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        Imprimer la carte
+                    </button>
+                    <button type="button" onclick="copyCareCardText()" class="flex-1 inline-flex items-center justify-center gap-2 bg-sageLight hover:bg-sage/20 text-forest font-semibold py-3 px-4 rounded-xl transition text-sm">
+                        <i data-lucide="copy" class="w-4 h-4"></i>
+                        Copier en texte
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE : AJOUT MANUEL D'UNE FICHE ==================== -->
+    <div id="add-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto" onclick="if(event.target === this) closeAddModal()">
+        <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col animate-fade-in">
+            <div class="bg-forest text-cream px-6 py-4 flex items-center justify-between shrink-0">
+                <h3 class="font-serif text-xl font-bold">Ajouter une nouvelle plante ou fleur</h3>
+                <button type="button" onclick="closeAddModal()" class="p-1.5 rounded-lg hover:bg-white/10 text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="add-plant-form" onsubmit="handleManualAdd(event)" class="p-6 overflow-y-auto space-y-4 text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Nom commun *</label>
+                        <input type="text" name="nomCommun" required placeholder="Ex: Camélia" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Nom scientifique</label>
+                        <input type="text" name="nomScientifique" placeholder="Ex: Camellia japonica" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Famille botanique</label>
+                        <input type="text" name="famille" placeholder="Ex: Theaceae" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Catégorie *</label>
+                        <select name="categorie" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none bg-white">
+                            <option value="Fleur coupée">Fleur coupée</option>
+                            <option value="Plante verte">Plante verte</option>
+                            <option value="Plante fleurie">Plante fleurie</option>
+                            <option value="Feuillage">Feuillage</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Difficulté</label>
+                        <select name="difficulte" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none bg-white">
+                            <option value="Facile">Facile</option>
+                            <option value="Modéré">Modéré</option>
+                            <option value="Expert">Expert</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Pic de qualité</label>
+                        <input type="text" name="picQualite" placeholder="Ex: Mars à Mai" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-forest mb-1.5">Saisons de disponibilité</label>
+                    <div class="flex flex-wrap gap-3">
+                        <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="saisons" value="Printemps" checked class="rounded text-forest"> Printemps</label>
+                        <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="saisons" value="Été" class="rounded text-forest"> Été</label>
+                        <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="saisons" value="Automne" class="rounded text-forest"> Automne</label>
+                        <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="saisons" value="Hiver" class="rounded text-forest"> Hiver</label>
+                        <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="saisons" value="Toute l'année" class="rounded text-forest"> Toute l'année</label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-forest mb-1">Description</label>
+                    <textarea name="descriptionCourte" rows="2" placeholder="Présentation rapide de la plante..." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-creamDark">
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Arrosage (Client)</label>
+                        <input type="text" name="arrosage" placeholder="Ex: Eau fraîche renouvelée tous les 2 jours" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Luminosité</label>
+                        <input type="text" name="luminosite" placeholder="Ex: Lumière vive sans soleil direct" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Température idéale</label>
+                        <input type="text" name="temperature" placeholder="Ex: 15°C à 20°C" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Substrat / Engrais</label>
+                        <input type="text" name="substratEngrais" placeholder="Ex: Eau propre + conservateur floral" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block font-semibold text-forest mb-1">Conseils pratiques client</label>
+                        <input type="text" name="conseilsPratiques" placeholder="Ex: Éloigner des radiateurs et corbeilles de fruits" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-creamDark">
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Durée en vase</label>
+                        <input type="text" name="dureeEnVase" placeholder="Ex: 7 à 10 jours" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Température chambre froide</label>
+                        <input type="text" name="chambreFroide" placeholder="Ex: 2°C à 4°C" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block font-semibold text-forest mb-1">Préparation & coupe des tiges</label>
+                        <input type="text" name="preparationTiges" placeholder="Ex: Coupe en biseau sur 2 cm, effeuillage du bas" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Sensibilité éthylène</label>
+                        <select name="sensibiliteEthylene" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none bg-white">
+                            <option value="Faible">Faible</option>
+                            <option value="Moyenne" selected>Moyenne</option>
+                            <option value="Élevée">Élevée</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Toxicité animaux</label>
+                        <input type="text" name="toxiciteAnimaux" placeholder="Ex: Sans danger / Toxique chats et chiens" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Associations bouquets</label>
+                        <input type="text" name="associationsBouquet" placeholder="Ex: Eucalyptus, Rose, Renoncule" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-forest mb-1">Langage des fleurs</label>
+                        <input type="text" name="langageDesFleurs" placeholder="Ex: Admiration, tendresse" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-forest outline-none">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-creamDark">
+                    <button type="button" onclick="closeAddModal()" class="px-5 py-2.5 rounded-xl border border-gray-200 text-gray-600 font-medium">Annuler</button>
+                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-forest hover:bg-forestDark text-white font-semibold shadow-sm">Enregistrer la fiche</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed bottom-24 md:bottom-6 right-4 sm:right-6 z-[70] hidden bg-forest text-white px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 text-sm font-medium animate-fade-in max-w-sm">
+        <i data-lucide="check-circle-2" class="w-5 h-5 text-terracottaLight shrink-0"></i>
+        <span id="toast-message"></span>
+    </div>
+
+    <!-- ==================== LOGIQUE APPLICATION ==================== -->
+    <script>
+        // =========================================================================
+        // 1. CONFIGURATION API GEMINI MULTIMODALE (APERÇU + NETLIFY FUNCTION)
+        // =========================================================================
+        const apiKey = ""; // Injecté automatiquement uniquement dans l'aperçu intégré
+        const GEMINI_MODEL = "gemini-3-flash-preview";
+
+        /**
+         * Détecte si l'application tourne dans l'aperçu intégré / local
+         * ou sur un hébergement externe (ex. *.netlify.app, domaine personnalisé).
+         */
+        function isPreviewEnvironment() {
+            const host = (window.location.hostname || '').toLowerCase();
+            const proto = (window.location.protocol || '').toLowerCase();
+            return (
+                proto === 'file:' ||
+                host === '' ||
+                host === 'localhost' ||
+                host === '127.0.0.1' ||
+                host.includes('googleusercontent.com') ||
+                host.includes('scf.usercontent.goog') ||
+                host.includes('webcontainer')
+            );
+        }
+            },
+            {
+                id: "pivoine",
+                nomCommun: "Pivoine",
+                nomScientifique: "Paeonia lactiflora",
+                famille: "Paeoniaceae",
+                categorie: "Fleur coupée",
+                descriptionCourte: "Fleur romantique par excellence aux boutons ronds qui s'ouvrent en corolles généreuses et délicatement parfumées.",
+                saisons: ["Printemps"],
+                picQualite: "Mi-Avril à Mi-Juin (pic absolu en Mai)",
+                toxiciteAnimaux: "Toxique pour chiens et chats (paeonol dans la plante)",
+                petFriendly: false,
+                difficulte: "Modéré",
+                entretienClient: {
+                    arrosage: "Grosse buveuse : remplir largement le vase d'eau fraîche et changer tous les 2 jours.",
+                    luminosite: "Lumière douce, pièce fraîche pour ralentir l'éclosion.",
+                    temperature: "14°C à 19°C.",
+                    substratEngrais: "Eau fraîche + nourriture pour fleurs bulbeuses/coupées.",
+                    conseilsPratiques: "Si un bouton tarde à s'ouvrir, passer doucement la tête sous un filet d'eau tiède pour dissoudre le nectar collant."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "5 à 8 jours",
+                    preparationTiges: "Coupe franche en biseau, effeuillage soigneux. Acheter au stade 'chamallow' (bouton souple coloré) pour garantir l'ouverture.",
+                    chambreFroide: "1°C à 3°C (stockage possible à sec en bouton fermé)",
+                    sensibiliteEthylene: "Moyenne",
+                    associationsBouquet: "Rose de jardin, Eucalyptus Populus, Viburnum boule de neige, Delphinium",
+                    langageDesFleurs: "Romantisme, bonheur conjugal, prospérité et sincérité."
+                }
+            },
+            {
+                id: "tulipe",
+                nomCommun: "Tulipe",
+                nomScientifique: "Tulipa gesneriana",
+                famille: "Liliaceae",
+                categorie: "Fleur coupée",
+                descriptionCourte: "Star printanière au port graphique qui continue de pousser en vase et suit naturellement la lumière (phototropisme).",
+                saisons: ["Hiver", "Printemps"],
+                picQualite: "Février à Avril",
+                toxiciteAnimaux: "Toxique pour chiens et chats (surtout bulbes et tiges)",
+                petFriendly: false,
+                difficulte: "Facile",
+                entretienClient: {
+                    arrosage: "Peu d'eau très froide (5 à 7 cm suffisent), complétée chaque jour.",
+                    luminosite: "Lumière vive mais pièce fraîche, loin des radiateurs.",
+                    temperature: "12°C à 18°C.",
+                    substratEngrais: "Eau très froide sans excès (éviter de mélanger avec des jonquilles non purgées).",
+                    conseilsPratiques: "Tourner le vase d'un demi-tour chaque jour pour équilibrer la courbure des tiges."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "5 à 8 jours",
+                    preparationTiges: "Coupe DROITE (non en biseau). Enrouler serré les bottes dans du papier kraft humide et placer 2h en eau froide pour redresser parfaitement les tiges.",
+                    chambreFroide: "1°C à 2°C",
+                    sensibiliteEthylene: "Moyenne",
+                    associationsBouquet: "Mimosa, Renoncule, Anémone, Genêt, Branches de saule",
+                    langageDesFleurs: "Déclaration d'amour sincère, renouveau et élégance."
+                }
+            },
+            {
+                id: "hortensia",
+                nomCommun: "Hortensia (Hydrangea)",
+                nomScientifique: "Hydrangea macrophylla",
+                famille: "Hydrangeaceae",
+                categorie: "Fleur coupée",
+                descriptionCourte: "Inflorescence en boule spectaculaire aux nuances bleues, roses, blanches ou vert antique, magnifique fraîche comme séchée.",
+                saisons: ["Été", "Automne"],
+                picQualite: "Juillet à Octobre (teintes 'classic' idéales pour sécher dès fin août)",
+                toxiciteAnimaux: "Toxique pour chiens et chats si ingéré",
+                petFriendly: false,
+                difficulte: "Modéré",
+                entretienClient: {
+                    arrosage: "Très gourmand en eau : grand volume d'eau fraîche + brumisation fine sur les pétales.",
+                    luminosite: "Lumière tamisée, à l'abri du soleil direct et des courants d'air chaud.",
+                    temperature: "15°C à 20°C.",
+                    substratEngrais: "Eau propre + conservateur (eau non calcaire appréciée).",
+                    conseilsPratiques: "Si la tête pique du nez, immerger entièrement la fleur 30 min dans de l'eau fraîche pour la réhydrater."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "7 à 14 jours (et plusieurs mois séché)",
+                    preparationTiges: "Coupe longue en biseau, retirer les grandes feuilles, fendre la base ligneuse sur 3 cm ou tremper la base 15s en eau bouillante pour libérer les vaisseaux.",
+                    chambreFroide: "4°C à 6°C",
+                    sensibiliteEthylene: "Faible",
+                    associationsBouquet: "Eucalyptus, Dahlia, Rose branchue, Symphorine, Graminées",
+                    langageDesFleurs: "Gratitude, grâce, abondance et sentiments sincères."
+                }
+            },
+            {
+                id: "lys",
+                nomCommun: "Lys",
+                nomScientifique: "Lilium orientalis / asiaticum",
+                famille: "Liliaceae",
+                categorie: "Fleur coupée",
+                descriptionCourte: "Fleur majestueuse aux grandes trompettes étoilées et au parfum envoûtant, donnant du volume et de la prestance aux bouquets.",
+                saisons: ["Été", "Automne", "Toute l'année"],
+                picQualite: "Juin à Septembre",
+                toxiciteAnimaux: "EXTRÊMEMENT TOXIQUE pour les chats (insuffisance rénale mortelle, même le pollen)",
+                petFriendly: false,
+                difficulte: "Facile",
+                entretienClient: {
+                    arrosage: "Eau fraîche changée tous les 2-3 jours dans un vase haut et stable.",
+                    luminosite: "Lumière indirecte.",
+                    temperature: "16°C à 21°C.",
+                    substratEngrais: "Eau fraîche + sachet conservateur.",
+                    conseilsPratiques: "Retirer les anthères (pollen) dès l'ouverture pour éviter les taches tenaces sur les tissus."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "10 à 14 jours",
+                    preparationTiges: "Coupe en biseau, effeuillage du tiers inférieur, retrait systématique des étamines à la pince dès l'éclosion des boutons.",
+                    chambreFroide: "2°C à 4°C",
+                    sensibiliteEthylene: "Élevée",
+                    associationsBouquet: "Rose, Lisianthus, Ruscus, Aspidistra, Alstroemeria",
+                    langageDesFleurs: "Majesté, pureté et noblesse de sentiments."
+                }
+            },
+            {
+                id: "orchidee-phalaenopsis",
+                nomCommun: "Orchidée Phalaenopsis",
+                nomScientifique: "Phalaenopsis spp.",
+                famille: "Orchidaceae",
+                categorie: "Plante fleurie",
+                descriptionCourte: "Orchidée papillon à la floraison exceptionnellement longue (2 à 4 mois), incontournable des plantes cadeaux en boutique.",
+                saisons: ["Toute l'année"],
+                picQualite: "Toute l'année (meilleure tenue en automne/hiver en intérieur)",
+                toxiciteAnimaux: "Sans danger pour chiens et chats (100% Pet-friendly)",
+                petFriendly: true,
+                difficulte: "Facile",
+                entretienClient: {
+                    arrosage: "Bain de 10 min dans une eau peu calcaire à température ambiante tous les 7 à 10 jours, puis égouttage complet.",
+                    luminosite: "Lumière vive sans soleil direct brûlant (près d'une fenêtre voilée).",
+                    temperature: "18°C à 24°C (jamais sous 15°C).",
+                    substratEngrais: "Écorces de pin spécial orchidées + engrais orchidée dilué 1 fois/mois.",
+                    conseilsPratiques: "Observer les racines dans le pot transparent : vertes = hydratées, gris argenté = arroser. Ne jamais laisser d'eau au cœur des feuilles."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "En pot : 2 à 4 mois de floraison (tige coupée : 15 jours)",
+                    preparationTiges: "Protéger du froid lors du transport (double emballage papier l'hiver) : les boutons chutent au choc thermique.",
+                    chambreFroide: "HORS CHAMBRE FROIDE (minimum 15°C)",
+                    sensibiliteEthylene: "Élevée (fait tomber les boutons)",
+                    associationsBouquet: "En composition coupée : Mousse boule, Tillandsia, Fougère, Bois flotté",
+                    langageDesFleurs: "Raffinement, beauté rare, admiration et sérénité."
+                }
+            },
+            {
+                id: "monstera",
+                nomCommun: "Monstera",
+                nomScientifique: "Monstera deliciosa",
+                famille: "Araceae",
+                categorie: "Plante verte",
+                descriptionCourte: "Plante tropicale iconique aux grandes feuilles perforées, pilier des intérieurs modernes et feuillage graphique en fleuristerie.",
+                saisons: ["Toute l'année"],
+                picQualite: "Toute l'année (croissance active Printemps-Été)",
+                toxiciteAnimaux: "Toxique pour chiens et chats (cristaux d'oxalate de calcium)",
+                petFriendly: false,
+                difficulte: "Facile",
+                entretienClient: {
+                    arrosage: "1 fois/semaine en été, tous les 10-15 jours en hiver. Laisser sécher les 3 premiers cm de terreau.",
+                    luminosite: "Lumière vive indirecte (indispensable pour obtenir de belles découpes).",
+                    temperature: "18°C à 27°C.",
+                    substratEngrais: "Terreau plante verte aéré avec perlite + engrais plantes vertes d'avril à septembre.",
+                    conseilsPratiques: "Dépoussiérer régulièrement les grandes feuilles au chiffon humide et installer un tuteur en fibre de coco."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "Feuille coupée : 2 à 3 semaines en vase",
+                    preparationTiges: "Pour les feuilles coupées : coupe en biseau et lavage doux du limbe. Pour les pots : guider les racines aériennes vers le terreau sans les couper.",
+                    chambreFroide: "Hors chambre froide (minimum 14°C)",
+                    sensibiliteEthylene: "Faible",
+                    associationsBouquet: "En feuillage coupé : Anthurium, Oiseau de paradis, Orchidée, Rose exotique",
+                    langageDesFleurs: "Longévité, respect et énergie tropicale."
+                }
+            },
+            {
+                id: "eucalyptus",
+                nomCommun: "Eucalyptus",
+                nomScientifique: "Eucalyptus cinerea / parvifolia",
+                famille: "Myrtaceae",
+                categorie: "Feuillage",
+                descriptionCourte: "Feuillage vert-bleu argenté au parfum frais mentholé, essentiel pour structurer et moderniser tout type de bouquet.",
+                saisons: ["Automne", "Hiver", "Printemps", "Été", "Toute l'année"],
+                picQualite: "Octobre à Mars (feuillage bien lignifié et très parfumé)",
+                toxiciteAnimaux: "Toxique pour chiens et chats en cas d'ingestion (huiles essentielles)",
+                petFriendly: false,
+                difficulte: "Facile",
+                entretienClient: {
+                    arrosage: "Eau fraîche changée tous les 3-4 jours (ou laisser sécher à sec sans eau).",
+                    luminosite: "Toutes expositions.",
+                    temperature: "15°C à 22°C.",
+                    substratEngrais: "Eau propre sans conservateur obligatoire.",
+                    conseilsPratiques: "Se conserve ensuite plusieurs mois en bouquet sec ou suspendu dans la douche pour diffuser son parfum."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "15 à 21 jours frais (puis séchage parfait)",
+                    preparationTiges: "Coupe franche en biseau, effeuillage méticuleux du bas des tiges pour éviter que les feuilles ne macèrent et ne troublent l'eau.",
+                    chambreFroide: "2°C à 5°C",
+                    sensibiliteEthylene: "Faible",
+                    associationsBouquet: "Universel : Rose, Pivoine, Renoncule, Anémone, Lisianthus, Fleurs séchées",
+                    langageDesFleurs: "Protection, vitalité, fraîcheur et apaisement."
+                }
+            },
+            {
+                id: "renoncule",
+                nomCommun: "Renoncule",
+                nomScientifique: "Ranunculus asiaticus",
+                famille: "Ranunculaceae",
+                categorie: "Fleur coupée",
+                descriptionCourte: "Fleur poétique aux dizaines de pétales concentriques façon papier de soie, star absolue des bouquets d'hiver et du printemps.",
+                saisons: ["Hiver", "Printemps"],
+                picQualite: "Janvier à Avril (variétés Hanoi et Cloni ultra-généreuses)",
+                toxiciteAnimaux: "Toxique pour chiens et chats (protoanémonine)",
+                petFriendly: false,
+                difficulte: "Modéré",
+                entretienClient: {
+                    arrosage: "Peu d'eau fraîche (5 à 8 cm) renouvelée tous les 2 jours : la tige creuse ramollit dans trop d'eau.",
+                    luminosite: "Lumière douce, pièce fraîche.",
+                    temperature: "12°C à 18°C.",
+                    substratEngrais: "Eau fraîche propre avec quelques gouttes de conservateur.",
+                    conseilsPratiques: "Recouper 1 cm de tige bien droit tous les 2 jours."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "7 à 10 jours",
+                    preparationTiges: "Coupe nette droite ou léger biseau, manipuler avec précaution (tige creuse cassante). Ne pas trop serrer le lien du bouquet.",
+                    chambreFroide: "2°C à 4°C",
+                    sensibiliteEthylene: "Moyenne",
+                    associationsBouquet: "Anémone, Tulipe, Mimosa, Eucalyptus Populus, Genêt",
+                    langageDesFleurs: "Charme radieux, séduction et éblouissement."
+                }
+            },
+            {
+                id: "tournesol",
+                nomCommun: "Tournesol",
+                nomScientifique: "Helianthus annuus",
+                famille: "Asteraceae",
+                categorie: "Fleur coupée",
+                descriptionCourte: "Fleur solaire lumineuse au cœur sombre velouté et pétales jaune d'or, symbole de chaleur et de bonne humeur estivale.",
+                saisons: ["Été", "Automne"],
+                picQualite: "Juillet à Septembre",
+                toxiciteAnimaux: "Sans danger pour chiens et chats (100% Pet-friendly)",
+                petFriendly: true,
+                difficulte: "Facile",
+                entretienClient: {
+                    arrosage: "Très gros buveur : vérifier le niveau d'eau chaque jour et changer l'eau tous les 2 jours.",
+                    luminosite: "Pièce lumineuse.",
+                    temperature: "16°C à 23°C.",
+                    substratEngrais: "Eau propre + conservateur floral.",
+                    conseilsPratiques: "Choisir un vase lourd et stable pour compenser le poids des têtes."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "7 à 10 jours",
+                    preparationTiges: "Coupe nette en biseau, retirer quasiment toutes les feuilles sur la tige car elles pompent l'eau très vite et font faner la fleur.",
+                    chambreFroide: "4°C à 6°C",
+                    sensibiliteEthylene: "Faible",
+                    associationsBouquet: "Solidago, Chardon bleu (Eryngium), Hypericum, Blé, Graminées",
+                    langageDesFleurs: "Adoration, loyauté, chaleur et optimisme."
+                }
+            },
+            {
+                id: "gypsophile",
+                nomCommun: "Gypsophile",
+                nomScientifique: "Gypsophila paniculata",
+                famille: "Caryophyllaceae",
+                categorie: "Fleur coupée",
+                descriptionCourte: "Nuage vaporeux de centaines de petites fleurs blanches, idéal en garniture romantique ou en bouquet mono-variété contemporain.",
+                saisons: ["Printemps", "Été", "Automne", "Hiver", "Toute l'année"],
+                picQualite: "Toute l'année (variété Xlence très fournie)",
+                toxiciteAnimaux: "Légèrement toxique pour chiens et chats si ingéré",
+                petFriendly: false,
+                difficulte: "Facile",
+                entretienClient: {
+                    arrosage: "Eau fraîche modérée renouvelée tous les 3 jours, puis sèche naturellement sans eau.",
+                    luminosite: "Lumière douce ou indirecte.",
+                    temperature: "15°C à 22°C.",
+                    substratEngrais: "Eau propre + sachet conservateur.",
+                    conseilsPratiques: "Une fois sec, ne plus le manipuler brutalement pour éviter de faire tomber les fleurettes."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "10 à 14 jours frais (et très durable séché)",
+                    preparationTiges: "Démêler délicatement les ramifications, coupe en biseau, hydratation initiale en eau tiède (30°C) pour bien ouvrir les boutons.",
+                    chambreFroide: "2°C à 4°C",
+                    sensibiliteEthylene: "Élevée",
+                    associationsBouquet: "Rose rouge ou pastel, Pivoine, Lisianthus, Eucalyptus, Lavande",
+                    langageDesFleurs: "Bonheur pur, innocence et amour éternel."
+                }
+            },
+            {
+                id: "anemone",
+                nomCommun: "Anémone",
+                nomScientifique: "Anemone coronaria",
+                famille: "Ranunculaceae",
+                categorie: "Fleur coupée",
+                descriptionCourte: "Fleur hivernale très graphique aux pétales soyeux et au cœur noir profond, prisée pour son contraste moderne.",
+                saisons: ["Hiver", "Printemps"],
+                picQualite: "Décembre à Mars",
+                toxiciteAnimaux: "Toxique pour chiens et chats",
+                petFriendly: false,
+                difficulte: "Modéré",
+                entretienClient: {
+                    arrosage: "Peu d'eau très fraîche (5 à 8 cm), renouvelée tous les 2 jours.",
+                    luminosite: "Lumière douce, loin des sources de chaleur (elle s'ouvre fortement au chaud).",
+                    temperature: "12°C à 17°C.",
+                    substratEngrais: "Eau fraîche propre.",
+                    conseilsPratiques: "Les fleurs se ferment le soir et se rouvrent le matin : c'est un comportement naturel."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "6 à 9 jours",
+                    preparationTiges: "Coupe nette droite. Tige creuse qui continue de grandir en vase : prévoir quelques centimètres en retrait dans un bouquet rond.",
+                    chambreFroide: "2°C à 4°C",
+                    sensibiliteEthylene: "Moyenne",
+                    associationsBouquet: "Renoncule, Eucalyptus, Mimosa, Tulipe blanche, Hellébore",
+                    langageDesFleurs: "Persévérance, affection profonde et protection."
+                }
+            },
+            {
+                id: "dahlia",
+                nomCommun: "Dahlia",
+                nomScientifique: "Dahlia pinnata",
+                famille: "Asteraceae",
+                categorie: "Fleur coupée",
+                descriptionCourte: "Joyau de fin d'été et d'automne aux formes géométriques fascinantes (pompon, cactus, Café au Lait) et aux teintes chaudes.",
+                saisons: ["Été", "Automne"],
+                picQualite: "Août à Octobre",
+                toxiciteAnimaux: "Légèrement toxique pour chiens et chats",
+                petFriendly: false,
+                difficulte: "Modéré",
+                entretienClient: {
+                    arrosage: "Eau fraîche changée tous les 2 jours.",
+                    luminosite: "Lumière indirecte, pièce tempérée.",
+                    temperature: "15°C à 20°C.",
+                    substratEngrais: "Eau propre + conservateur antibactérien.",
+                    conseilsPratiques: "Retirer les feuilles proches de l'eau et recouper régulièrement la base des tiges."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "5 à 7 jours",
+                    preparationTiges: "Coupe en biseau, puis tremper la base de la tige 20 secondes dans l'eau très chaude (60°C) avant de plonger en eau fraîche pour booster la tenue.",
+                    chambreFroide: "4°C à 6°C",
+                    sensibiliteEthylene: "Moyenne",
+                    associationsBouquet: "Hortensia antique, Rose de jardin, Symphorine, Amarante, Feuillage d'automne",
+                    langageDesFleurs: "Élégance, créativité, dignité et fidélité."
+                }
+            },
+            {
+                id: "mimosa",
+                nomCommun: "Mimosa",
+                nomScientifique: "Acacia dealbata",
+                famille: "Fabaceae",
+                categorie: "Fleur coupée",
+                descriptionCourte: "Branches lumineuses couvertes de pompons jaune soleil au parfum poudré inimitable, symbole de la Côte d'Azur en hiver.",
+                saisons: ["Hiver"],
+                picQualite: "Mi-Janvier à Fin Février",
+                toxiciteAnimaux: "Sans danger pour chiens et chats (Pet-friendly)",
+                petFriendly: true,
+                difficulte: "Modéré",
+                entretienClient: {
+                    arrosage: "Eau tiède au départ puis fraîche, loin des radiateurs qui dessèchent vite les pompons.",
+                    luminosite: "Lumière vive dans une pièce pas trop surchauffée.",
+                    temperature: "14°C à 18°C.",
+                    substratEngrais: "Eau propre + conservateur pour branches ligneuses.",
+                    conseilsPratiques: "Brumiser très légèrement les pompons ou laisser sécher naturellement en bouquet sec doré."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "5 à 7 jours frais (sèche très bien)",
+                    preparationTiges: "Fendre la base ligneuse sur 3 cm, retirer le feuillage immergé et plonger en eau tiède (35°C) pour hydrater rapidement les boutons.",
+                    chambreFroide: "3°C à 5°C (emballé en manchon pour garder l'hygrométrie)",
+                    sensibiliteEthylene: "Moyenne",
+                    associationsBouquet: "Tulipe blanche, Renoncule, Anémone bleue, Eucalyptus",
+                    langageDesFleurs: "Sécurité, énergie solaire, sensibilité et amitié."
+                }
+            },
+            {
+                id: "lavande",
+                nomCommun: "Lavande",
+                nomScientifique: "Lavandula angustifolia",
+                famille: "Lamiaceae",
+                categorie: "Plante fleurie",
+                descriptionCourte: "Arbrisseau méditerranéen aux épis violets intensément parfumés, aussi prisé en pot sur balcon qu'en gerbe séchée.",
+                saisons: ["Été"],
+                picQualite: "Juin à Août",
+                toxiciteAnimaux: "Légèrement toxique pour chiens et chats si ingérée en quantité",
+                petFriendly: false,
+                difficulte: "Facile",
+                entretienClient: {
+                    arrosage: "Modéré en pot (laisser sécher entre 2 arrosages), quasi nul en pleine terre. Redoute l'eau stagnante.",
+                    luminosite: "Plein soleil obligatoire (minimum 6h/jour).",
+                    temperature: "Rustique jusqu'à -15°C, adore la chaleur estivale.",
+                    substratEngrais: "Terreau léger, caillouteux et très drainant (billes d'argile au fond).",
+                    conseilsPratiques: "Tailler les épis fanés après floraison sans couper dans le vieux bois gris."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "5 à 7 jours fraîche, 1 à 2 ans séchée",
+                    preparationTiges: "Pour le séchage : couper juste avant l'ouverture totale des fleurs, lier en petites bottes et suspendre tête en bas à l'ombre dans un local ventilé.",
+                    chambreFroide: "4°C à 6°C (en botte fraîche)",
+                    sensibiliteEthylene: "Faible",
+                    associationsBouquet: "Blé doré, Immortelle, Camomille, Rose champêtre, Gypsophile",
+                    langageDesFleurs: "Sérénité, tendresse, dévotion et calme."
+                }
+            },
+            {
+                id: "ficus-lyrata",
+                nomCommun: "Ficus Lyrata",
+                nomScientifique: "Ficus lyrata",
+                famille: "Moraceae",
+                categorie: "Plante verte",
+                descriptionCourte: "Figuier lyre sculptural aux grandes feuilles nervurées en forme de violon, pièce maîtresse de décoration intérieure.",
+                saisons: ["Toute l'année"],
+                picQualite: "Toute l'année (reprise marquée au Printemps)",
+                toxiciteAnimaux: "Toxique pour chiens et chats (sève laiteuse irritante)",
+                petFriendly: false,
+                difficulte: "Modéré",
+                entretienClient: {
+                    arrosage: "Modéré : arroser abondamment puis laisser sécher sur 4 cm avant l'arrosage suivant.",
+                    luminosite: "Très lumineux sans soleil brûlant direct (tourner le pot d'un quart chaque mois).",
+                    temperature: "18°C à 24°C, redoute les courants d'air froid.",
+                    substratEngrais: "Terreau plantes vertes drainant + billes d'argile, engrais mensuel printemps-été.",
+                    conseilsPratiques: "Éviter de le déplacer sans cesse : il perd ses feuilles en cas de stress ou d'excès d'eau."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "Plante en pot durable",
+                    preparationTiges: "Nettoyer les feuilles à l'eau douce (jamais de lustrant chimique qui bouche les stomates). Vérifier le drainage avant vente.",
+                    chambreFroide: "Hors chambre froide (minimum 15°C)",
+                    sensibiliteEthylene: "Faible",
+                    associationsBouquet: "Mise en valeur en cache-pot terre cuite, céramique brute ou panier tressé",
+                    langageDesFleurs: "Stabilité, abondance et prestance architecturale."
+                }
+            },
+            {
+                id: "calathea",
+                nomCommun: "Calathea",
+                nomScientifique: "Goeppertia makoyana / orbifolia",
+                famille: "Marantaceae",
+                categorie: "Plante verte",
+                descriptionCourte: "Plante paon au feuillage graphique spectaculaire dont les feuilles se redressent la nuit (plante prieuse), 100% sûre pour les animaux.",
+                saisons: ["Toute l'année"],
+                picQualite: "Toute l'année",
+                toxiciteAnimaux: "Sans danger pour chiens et chats (100% Pet-friendly)",
+                petFriendly: true,
+                difficulte: "Modéré",
+                entretienClient: {
+                    arrosage: "Régulier à l'eau non calcaire (filtrée ou de pluie) pour garder le terreau légèrement frais sans détremper.",
+                    luminosite: "Mi-ombre ou lumière douce indirecte (le soleil direct brûle les motifs).",
+                    temperature: "18°C à 24°C avec une bonne humidité ambiante (55-65%).",
+                    substratEngrais: "Terreau léger humifère + perlite, engrais doux dilué en été.",
+                    conseilsPratiques: "Si les bords brunissent, augmenter l'humidité (plateau de billes d'argile humides) et éviter l'eau trop calcaire."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "Plante en pot durable",
+                    preparationTiges: "Expliquer au client le mouvement nyctinastique des feuilles (normal) et son argument phare : 100% non toxique pour les chats et chiens.",
+                    chambreFroide: "Hors chambre froide (minimum 16°C)",
+                    sensibiliteEthylene: "Faible",
+                    associationsBouquet: "En duo plantes vertes : Maranta, Fougère de Boston, Pilea",
+                    langageDesFleurs: "Nouveau départ, équilibre et harmonie intérieure."
+                }
+            },
+            {
+                id: "lisianthus",
+                nomCommun: "Lisianthus (Lysianthus)",
+                nomScientifique: "Eustoma grandiflorum",
+                famille: "Gentianaceae",
+                categorie: "Fleur coupée",
+                descriptionCourte: "Fleur raffinée aux pétales froissés évoquant la rose, très appréciée des fleuristes pour sa grâce et sa tenue exceptionnelle en vase.",
+                saisons: ["Printemps", "Été", "Automne", "Toute l'année"],
+                picQualite: "Juin à Octobre (tiges multifleurs ultra-fournies)",
+                toxiciteAnimaux: "Sans danger pour chiens et chats (Pet-friendly)",
+                petFriendly: true,
+                difficulte: "Facile",
+                entretienClient: {
+                    arrosage: "Eau fraîche renouvelée tous les 2-3 jours dans un vase parfaitement propre.",
+                    luminosite: "Lumière douce indirecte.",
+                    temperature: "16°C à 21°C.",
+                    substratEngrais: "Eau fraîche + sachet de nourriture florale (indispensable pour ouvrir les boutons).",
+                    conseilsPratiques: "Pincer et retirer délicatement les fleurs fanées au fur et à mesure pour laisser s'ouvrir les boutons suivants."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "10 à 15 jours",
+                    preparationTiges: "Coupe en biseau, effeuillage soigneux. Retirer les tout petits boutons verts terminaux qui ne s'ouvriront pas et affaiblissent la tige.",
+                    chambreFroide: "2°C à 5°C",
+                    sensibiliteEthylene: "Moyenne",
+                    associationsBouquet: "Rose, Pivoine, Eucalyptus, Gypsophile, Astrantia, Waxflower",
+                    langageDesFleurs: "Gratitude, charme délicat, respect et harmonie."
+                }
+            },
+            {
+                id: "oeillet",
+                nomCommun: "Œillet",
+                nomScientifique: "Dianthus caryophyllus",
+                famille: "Caryophyllaceae",
+                categorie: "Fleur coupée",
+                descriptionCourte: "Fleur aux pétales dentelés revenue au sommet des tendances florales grâce à ses teintes antiques poudrées et sa longévité record.",
+                saisons: ["Printemps", "Été", "Automne", "Hiver", "Toute l'année"],
+                picQualite: "Toute l'année (variétés antiques et caramel très prisées automne-printemps)",
+                toxiciteAnimaux: "Légèrement toxique pour chiens et chats (troubles digestifs légers)",
+                petFriendly: false,
+                difficulte: "Facile",
+                entretienClient: {
+                    arrosage: "Eau fraîche changée tous les 3 jours.",
+                    luminosite: "Lumière indirecte.",
+                    temperature: "15°C à 21°C.",
+                    substratEngrais: "Eau propre + conservateur floral.",
+                    conseilsPratiques: "Tenir impérativement éloigné des pommes, bananes et agrumes (extrêmement sensible à l'éthylène)."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "14 à 21 jours (champion de longévité)",
+                    preparationTiges: "Règle d'or : toujours couper la tige ENTRE deux nœuds (jamais sur le nœud renflé) pour garantir une bonne absorption d'eau.",
+                    chambreFroide: "1°C à 3°C",
+                    sensibiliteEthylene: "Élevée",
+                    associationsBouquet: "Rose antique, Eucalyptus, Renoncule, Lisianthus, Graminées",
+                    langageDesFleurs: "Fascination, amour fidèle, distinction et estime."
+                }
+            },
+            {
+                id: "muguet",
+                nomCommun: "Muguet",
+                nomScientifique: "Convallaria majalis",
+                famille: "Asparagaceae",
+                categorie: "Fleur coupée",
+                descriptionCourte: "Clochettes blanches au parfum printanier mythique, traditionnel porte-bonheur du 1er mai proposé en brins ou en pot avec griffes.",
+                saisons: ["Printemps"],
+                picQualite: "Fin Avril à Début Mai",
+                toxiciteAnimaux: "TRÈS TOXIQUE pour chiens et chats (y compris l'eau du vase)",
+                petFriendly: false,
+                difficulte: "Facile",
+                entretienClient: {
+                    arrosage: "Eau fraîche en petit vase (ou maintenir la mousse/terreau humide en pot).",
+                    luminosite: "Ombre légère ou pièce fraîche, jamais en plein soleil.",
+                    temperature: "12°C à 18°C.",
+                    substratEngrais: "Eau fraîche propre ; en pot, replanter au jardin à l'ombre après floraison.",
+                    conseilsPratiques: "Placer hors de portée des jeunes enfants et des animaux domestiques."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: "4 à 6 jours en brin (10 à 15 jours en pot avec griffes)",
+                    preparationTiges: "Coupe nette des brins, maintien strict au frais jusqu'à la vente. Garder les feuilles propres et fermes pour encadrer les clochettes.",
+                    chambreFroide: "1°C à 2°C",
+                    sensibiliteEthylene: "Faible",
+                    associationsBouquet: "Fougère, Rose blanche, Myosotis, Feuille de muguet, Lierre",
+                    langageDesFleurs: "Porte-bonheur, retour du bonheur et humilité."
+                }
+            }
+        ];
+
+        // Conseils saisonniers pour le Calendrier des Saisons
+        const SEASON_TIPS = {
+            "Printemps": {
+                title: "Printemps — La saison phare des bulbes et fleurs parfumées",
+                desc: "Pics de qualité majeurs pour la Pivoine, la Tulipe, la Renoncule et le Muguet. Privilégiez les stockages frais (2-4°C) pour maîtriser l'éclosion."
+            },
+            "Été": {
+                title: "Été — Abondance solaire et fleurs de jardin",
+                desc: "Pleine saison pour le Tournesol, le Lys, la Lavande, le Lisianthus et l'Hortensia. Hydratation renforcée et changement d'eau fréquent indispensables."
+            },
+            "Automne": {
+                title: "Automne — Teintes chaudes et fleurs à sécher",
+                desc: "Apogée du Dahlia, des Hortensias antiques ('classic') et du retour des beaux Eucalyptus lignifiés. Idéal pour proposer des bouquets frais-à-sécher."
+            },
+            "Hiver": {
+                title: "Hiver — Fleurs graphiques et parfums du Sud",
+                desc: "Saison star de l'Anémone, du Mimosa, des premières Renoncules et Tulipes. Attention aux chocs thermiques en sortie de boutique pour les plantes d'intérieur."
+            },
+            "Toute l'année": {
+                title: "Disponibles toute l'année — Les piliers de votre boutique",
+                desc: "Roses, Œillets, Gypsophile, Eucalyptus, Orchidées Phalaenopsis et plantes vertes (Monstera, Ficus, Calathea) assurent votre assortiment permanent."
+            }
+        };
+
+        // =========================================================================
+        // 3. GESTION DE L'ÉTAT & PERSISTANCE LOCALSTORAGE
+        // =========================================================================
+        const STORAGE_PLANTS_KEY = 'florapro_atelier_plants_v3';
+        const STORAGE_FAVS_KEY = 'florapro_atelier_favs_v3';
+
+        let plants = [];
+        let favorites = [];
+        let currentTab = 'scanner';
+        let currentCalendarSeason = detectCurrentSeason();
+        let currentShopView = 'favs';
+        let currentDetailPlantId = null;
+        let currentCareCardPlant = null;
+
+        // État du Scanner Photo IA
+        let liveCameraStream = null;
+        let liveCameraFacing = 'environment';
+        let preparedImageBase64 = null;
+        let preparedImageDataUrl = null;
+        let isAnalyzingPhoto = false;
+        let lastScannedPlant = null;
+        let lastSearchedAIPlant = null;
+
+        function detectCurrentSeason() {
+            const m = new Date().getMonth() + 1;
+            if (m >= 3 && m <= 5) return 'Printemps';
+            if (m >= 6 && m <= 8) return 'Été';
+            if (m >= 9 && m <= 11) return 'Automne';
+            return 'Hiver';
+        }
+
+        function loadAppState() {
+            try {
+                const storedPlants = localStorage.getItem(STORAGE_PLANTS_KEY);
+                if (storedPlants) {
+                    const parsed = JSON.parse(storedPlants);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        plants = parsed;
+                    } else {
+                        plants = [...DEFAULT_PLANTS];
+                    }
+                } else {
+                    plants = [...DEFAULT_PLANTS];
+                    localStorage.setItem(STORAGE_PLANTS_KEY, JSON.stringify(plants));
+                }
+
+                const storedFavs = localStorage.getItem(STORAGE_FAVS_KEY);
+                favorites = storedFavs ? JSON.parse(storedFavs) : ['rose', 'pivoine', 'eucalyptus', 'lisianthus'];
+            } catch (e) {
+                plants = [...DEFAULT_PLANTS];
+                favorites = ['rose', 'pivoine', 'eucalyptus'];
+            }
+        }
+
+        function saveAppState() {
+            try {
+                localStorage.setItem(STORAGE_PLANTS_KEY, JSON.stringify(plants));
+                localStorage.setItem(STORAGE_FAVS_KEY, JSON.stringify(favorites));
+            } catch (e) {
+                showToast("Mémoire locale du navigateur pleine.");
+            }
+            updateBadges();
+        }
+
+        // =========================================================================
+        // 4. UTILITAIRES INTERFACE & SÉCURITÉ HTML
+        // =========================================================================
+        function escapeHtml(value) {
+            if (value === null || value === undefined) return '';
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(window._floraToastTimer);
+            window._floraToastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+        }
+
+        function isPlantPetFriendly(p) {
+            if (typeof p.petFriendly === 'boolean') return p.petFriendly;
+            const txt = (p.toxiciteAnimaux || '').toLowerCase();
+            return txt.includes('sans danger') || txt.includes('non toxique') || txt.includes('pet-friendly') || txt.includes('aucune toxicité');
+        }
+
+        function getCategoryEmoji(cat) {
+            if (cat === 'Fleur coupée') return '💐';
+            if (cat === 'Plante verte') return '🪴';
+            if (cat === 'Plante fleurie') return '🌺';
+            if (cat === 'Feuillage') return '🌿';
+            return '🌸';
+        }
+
+        function updateBadges() {
+            const favCount = favorites.length;
+            const customCount = plants.filter(p => p.isCustom).length;
+
+            const dFav = document.getElementById('fav-count-desktop');
+            const mFav = document.getElementById('fav-count-mobile');
+            if (dFav) dFav.textContent = favCount;
+            if (mFav) {
+                mFav.textContent = favCount;
+                mFav.classList.toggle('hidden', favCount === 0);
+            }
+
+            const sFav = document.getElementById('shop-fav-num');
+            const sCus = document.getElementById('shop-custom-num');
+            if (sFav) sFav.textContent = favCount;
+            if (sCus) sCus.textContent = customCount;
+        }
+
+        function switchTab(tabName) {
+            currentTab = tabName;
+            if (tabName !== 'scanner') {
+                stopLiveCamera(false);
+            }
+
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            // Style desktop
+            document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+                btn.classList.remove('bg-white/15', 'text-white', 'shadow-sm');
+                btn.classList.add('text-sageLight/80', 'hover:text-white', 'hover:bg-white/10');
+            });
+            const activeDesk = document.getElementById(`nav-desktop-${tabName}`);
+            if (activeDesk) {
+                activeDesk.classList.add('bg-white/15', 'text-white', 'shadow-sm');
+                activeDesk.classList.remove('text-sageLight/80');
+            }
+
+            // Style mobile
+            document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+                btn.classList.remove('text-forest', 'bg-sageLight');
+                btn.classList.add('text-gray-500');
+            });
+            const activeMob = document.getElementById(`nav-mobile-${tabName}`);
+            if (activeMob) {
+                activeMob.classList.add('text-forest', 'bg-sageLight');
+                activeMob.classList.remove('text-gray-500');
+            }
+
+            if (tabName === 'database') renderDatabase();
+            if (tabName === 'calendar') selectCalendarSeason(currentCalendarSeason);
+            if (tabName === 'favorites') renderShopView();
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        function switchToTextSearchFallback() {
+            switchTab('database');
+            setTimeout(() => {
+                const input = document.getElementById('db-search-input');
+                if (input) input.focus();
+            }, 150);
+        }
+
+        // =========================================================================
+        // 5. SCANNER PHOTO IA : 3 MODES + COMPRESSION CANVAS JPEG SYSTÉMATIQUE
+        // =========================================================================
+
+        // Mode 1 : Appareil photo natif mobile (input capture="environment")
+        function openNativeCamera() {
+            hideScannerError();
+            stopLiveCamera(false);
+            const input = document.getElementById('native-camera-input');
+            input.value = '';
+            input.click();
+        }
+
+        // Mode 3 : Import depuis la galerie
+        function openGalleryUpload() {
+            hideScannerError();
+            stopLiveCamera(false);
+            const input = document.getElementById('gallery-file-input');
+            input.value = '';
+            input.click();
+        }
+
+        // Mode 2 : Caméra en direct (Webcam via getUserMedia)
+        async function startLiveCamera() {
+            hideScannerError();
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showScannerError(
+                    "Caméra en direct indisponible",
+                    "Votre navigateur ou cet environnement ne permet pas l'accès au flux vidéo direct. Utilisez le bouton « Prendre une photo » (appareil photo natif) qui fonctionne sur tous les smartphones.",
+                    "navigator.mediaDevices.getUserMedia indisponible",
+                    false,
+                    true
+                );
+                return;
+            }
+
+            try {
+                stopLiveCamera(false);
+                const video = document.getElementById('camera-video');
+                const pill = document.getElementById('camera-status-pill');
+                const btnCapture = document.getElementById('btn-capture-live');
+
+                btnCapture.disabled = true;
+                pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Ouverture de la caméra...</span>`;
+
+                document.getElementById('scanner-dropzone').classList.add('hidden');
+                document.getElementById('scanner-preview-box').classList.add('hidden');
+                document.getElementById('live-camera-box').classList.remove('hidden');
+
+                // Attributs de compatibilité iOS/Safari renforcés
+                video.setAttribute('playsinline', '');
+                video.setAttribute('autoplay', '');
+                video.setAttribute('muted', '');
+                video.muted = true;
+
+                try {
+                    liveCameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: liveCameraFacing }, width: { ideal: 1280 }, height: { ideal: 960 } },
+                        audio: false
+                    });
+                } catch (_) {
+                    liveCameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                }
+
+                video.srcObject = liveCameraStream;
+                await video.play();
+
+                // Vérification stricte que video.videoWidth > 0 avant d'activer la capture
+                const waitForVideoDimensions = () => {
+                    if (!liveCameraStream) return;
+                    if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+                        btnCapture.disabled = false;
+                        pill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Prêt — Cadrez la plante</span>`;
+                    } else {
+                        requestAnimationFrame(waitForVideoDimensions);
+                    }
+                };
+                waitForVideoDimensions();
+
+            } catch (err) {
+                stopLiveCamera(true);
+                showScannerError(
+                    "Accès caméra en direct refusé ou bloqué",
+                    "Le flux webcam a été bloqué (permissions ou restriction d'iframe). Utilisez le bouton « Prendre une photo » pour ouvrir l'appareil photo natif ou importez une photo de votre galerie.",
+                    `${err.name || 'CameraError'}: ${err.message || 'Permission refusée'}`,
+                    false,
+                    true
+                );
+            }
+        }
+
+        function stopLiveCamera(restoreDropzone = true) {
+            if (liveCameraStream) {
+                liveCameraStream.getTracks().forEach(track => {
+                    try { track.stop(); } catch (_) {}
+                });
+                liveCameraStream = null;
+            }
+            const video = document.getElementById('camera-video');
+            if (video) {
+                video.pause();
+                video.srcObject = null;
+            }
+            document.getElementById('live-camera-box').classList.add('hidden');
+            if (restoreDropzone && !preparedImageBase64) {
+                document.getElementById('scanner-dropzone').classList.remove('hidden');
+            }
+        }
+
+        function switchLiveCameraFacing() {
+            liveCameraFacing = liveCameraFacing === 'environment' ? 'user' : 'environment';
+            startLiveCamera();
+        }
+
+        async function captureFromLiveCamera() {
+            const video = document.getElementById('camera-video');
+            if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
+                showToast("La caméra n'est pas encore prête, patientez une seconde.");
+                return;
+            }
+
+            try {
+                // Capture et compression immédiate dans un canvas hors écran
+                const compressed = compressElementToJpeg(video, video.videoWidth, video.videoHeight);
+                // Arrêt propre du flux après capture
+                stopLiveCamera(false);
+                await finalizePreparedImageAndAnalyze(compressed);
+            } catch (err) {
+                stopLiveCamera(true);
+                showScannerError(
+                    "Échec de la capture webcam",
+                    "Impossible d'extraire l'image du flux vidéo. Essayez le bouton « Prendre une photo ».",
+                    err.message || String(err),
+                    false,
+                    true
+                );
+            }
+        }
+
+        // Gestion input fichier (natif mobile ou galerie)
+        function handleFileInput(event) {
+            const file = event.target.files?.[0];
+            if (file) {
+                processUploadedImageFile(file);
+            }
+        }
+
+        // Gestion Drag & Drop
+        function handleDropFile(event) {
+            event.preventDefault();
+            event.currentTarget.classList.remove('border-forest', 'bg-sageLight/60');
+            const file = event.dataTransfer.files?.[0];
+            if (file && file.type.startsWith('image/')) {
+                processUploadedImageFile(file);
+            } else {
+                showToast("Veuillez déposer un fichier image valide (JPG, PNG, WEBP).");
+            }
+        }
+
+        /**
+         * Charge une image de fichier de manière ultra-fiable (createImageBitmap avec orientation EXIF auto,
+         * sinon fallback FileReader -> Image), puis compresse systématiquement sur canvas <= 1024px en JPEG 0.82.
+         */
+        async function processUploadedImageFile(file) {
+            hideScannerError();
+            document.getElementById('scanner-dropzone').classList.add('hidden');
+            document.getElementById('live-camera-box').classList.add('hidden');
+            document.getElementById('scanner-preview-box').classList.remove('hidden');
+            document.getElementById('scanner-result-box').classList.add('hidden');
+            setScannerLoading(true, "Compression de la photo...", "Redimensionnement (max 1024px) et normalisation JPEG en cours.");
+
+            try {
+                let compressed;
+
+                // Voie 1 : createImageBitmap (respecte l'orientation EXIF iPhone/Android et rapide)
+                if (typeof createImageBitmap === 'function') {
+                    try {
+                        const bitmap = await createImageBitmap(file);
+                        compressed = compressElementToJpeg(bitmap, bitmap.width, bitmap.height);
+                        if (typeof bitmap.close === 'function') bitmap.close();
+                    } catch (_) {
+                        // Fallback vers Voie 2 si le navigateur échoue sur createImageBitmap
+                        compressed = await loadFileViaFileReaderAndCompress(file);
+                    }
+                } else {
+                    compressed = await loadFileViaFileReaderAndCompress(file);
+                }
+
+                await finalizePreparedImageAndAnalyze(compressed);
+
+            } catch (err) {
+                setScannerLoading(false);
+                showScannerError(
+                    "Impossible de lire cette image",
+                    "Le format de cette photo n'a pas pu être décodé par le navigateur. Essayez de reprendre la photo ou importez un fichier JPG/PNG.",
+                    err.message || String(err),
+                    false,
+                    true
+                );
+            }
+        }
+
+        function loadFileViaFileReaderAndCompress(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error("Erreur FileReader lors de la lecture du fichier."));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error(`Format image non supporté (${file.type || file.name}).`));
+                    img.onload = () => {
+                        try {
+                            const result = compressElementToJpeg(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
+                            resolve(result);
+                        } catch (e) {
+                            reject(e);
+                        }
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        /**
+         * Compression & normalisation obligatoire sur canvas hors écran :
+         * - Plus grand côté <= 1024px (ratio conservé)
+         * - Fond blanc pour gérer les PNG transparents
+         * - Export JPEG qualité 0.82
+         * - Extraction propre de la chaîne base64 pure après la virgule + vérification non vide
+         */
+        function compressElementToJpeg(source, srcW, srcH) {
+            if (!srcW || !srcH || srcW <= 0 || srcH <= 0) {
+                throw new Error("Dimensions d'image invalides (0×0).");
+            }
+
+            const MAX_DIMENSION = 1024;
+            let width = srcW;
+            let height = srcH;
+
+            if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
+                const scale = Math.min(MAX_DIMENSION / width, MAX_DIMENSION / height);
+                width = Math.max(1, Math.round(width * scale));
+                height = Math.max(1, Math.round(height * scale));
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) throw new Error("Contexte Canvas 2D indisponible.");
+
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, width, height);
+            ctx.drawImage(source, 0, 0, width, height);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+            const commaIndex = dataUrl.indexOf(',');
+            const base64 = commaIndex !== -1 ? dataUrl.slice(commaIndex + 1).trim() : '';
+
+            if (!base64 || base64.length < 100) {
+                throw new Error("Données JPEG base64 vides après compression.");
+            }
+
+            const sizeKB = Math.max(1, Math.round((base64.length * 3) / 4 / 1024));
+            return { dataUrl, base64, width, height, sizeKB };
+        }
+
+        async function finalizePreparedImageAndAnalyze(compressed) {
+            preparedImageBase64 = compressed.base64;
+            preparedImageDataUrl = compressed.dataUrl;
+
+            document.getElementById('scanner-preview-img').src = compressed.dataUrl;
+            const meta = document.getElementById('scanner-meta-badge');
+            meta.textContent = `JPEG ${compressed.width}×${compressed.height} • ${compressed.sizeKB} Ko`;
+            meta.classList.remove('hidden');
+
+            document.getElementById('scanner-dropzone').classList.add('hidden');
+            document.getElementById('live-camera-box').classList.add('hidden');
+            document.getElementById('scanner-preview-box').classList.remove('hidden');
+            document.getElementById('scanner-result-box').classList.add('hidden');
+
+            // Lancement automatique de l'analyse Gemini Vision
+            await analyzePreparedPhoto();
+        }
+
+        /**
+         * Mode "Tester avec une photo d'exemple" :
+         * Génère une illustration botanique réaliste de Tournesol sur canvas (sans URL externe ni CORS)
+         * et la fait passer dans le véritable pipeline compression JPEG -> Gemini Vision !
+         */
+        async function runSampleFlowerTest() {
+            hideScannerError();
+            stopLiveCamera(false);
+
+            const sampleCanvas = document.createElement('canvas');
+            sampleCanvas.width = 720;
+            sampleCanvas.height = 720;
+            const ctx = sampleCanvas.getContext('2d');
+
+            // Fond ciel doux / atelier lumineux
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, 720);
+            bgGrad.addColorStop(0, '#E8F3F8');
+            bgGrad.addColorStop(1, '#F6F4EC');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, 720, 720);
+
+            // Tige verte
+            ctx.strokeStyle = '#3B7A3B';
+            ctx.lineWidth = 22;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(360, 390);
+            ctx.quadraticCurveTo(352, 540, 365, 700);
+            ctx.stroke();
+
+            // Feuilles vertes sur la tige
+            function drawLeaf(x, y, angle, scaleX, scaleY) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(angle);
+                ctx.fillStyle = '#4A8C43';
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.quadraticCurveTo(60 * scaleX, -55 * scaleY, 130 * scaleX, -10 * scaleY);
+                ctx.quadraticCurveTo(65 * scaleX, 55 * scaleY, 0, 0);
+                ctx.fill();
+                ctx.strokeStyle = '#2E622A';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.lineTo(105 * scaleX, -8 * scaleY);
+                ctx.stroke();
+                ctx.restore();
+            }
+            drawLeaf(358, 535, -0.35, 1, 1);
+            drawLeaf(358, 595, Math.PI + 0.35, 1, 1);
+
+            const cx = 360, cy = 310;
+
+            // Couronne arrière de pétales jaune orangé
+            const petalCount = 24;
+            for (let i = 0; i < petalCount; i++) {
+                const angle = (i / petalCount) * Math.PI * 2;
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(angle);
+                const pGrad = ctx.createLinearGradient(95, 0, 235, 0);
+                pGrad.addColorStop(0, '#D97706');
+                pGrad.addColorStop(0.5, '#F59E0B');
+                pGrad.addColorStop(1, '#FDE047');
+                ctx.fillStyle = pGrad;
+                ctx.beginPath();
+                ctx.moveTo(85, 0);
+                ctx.quadraticCurveTo(160, -28, 240, 0);
+                ctx.quadraticCurveTo(160, 28, 85, 0);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Couronne avant de pétales jaune d'or
+            for (let i = 0; i < petalCount; i++) {
+                const angle = ((i + 0.5) / petalCount) * Math.PI * 2;
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(angle);
+                const pGrad = ctx.createLinearGradient(85, 0, 215, 0);
+                pGrad.addColorStop(0, '#EA8C00');
+                pGrad.addColorStop(0.6, '#FACC15');
+                pGrad.addColorStop(1, '#FEF08A');
+                ctx.fillStyle = pGrad;
+                ctx.beginPath();
+                ctx.moveTo(80, 0);
+                ctx.quadraticCurveTo(150, -24, 222, 0);
+                ctx.quadraticCurveTo(150, 24, 80, 0);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Cœur brun texturé du tournesol
+            const centerGrad = ctx.createRadialGradient(cx - 15, cy - 15, 10, cx, cy, 105);
+            centerGrad.addColorStop(0, '#6B3E1D');
+            centerGrad.addColorStop(0.7, '#422006');
+            centerGrad.addColorStop(1, '#261203');
+            ctx.fillStyle = centerGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 102, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Graines en spirale de Fibonacci
+            const goldenAngle = 2.39996323;
+            for (let n = 0; n < 220; n++) {
+                const r = 6.2 * Math.sqrt(n);
+                const theta = n * goldenAngle;
+                const sx = cx + r * Math.cos(theta);
+                const sy = cy + r * Math.sin(theta);
+                ctx.fillStyle = n > 150 ? '#A16207' : (n % 2 === 0 ? '#5C3317' : '#2E1505');
+                ctx.beginPath();
+                ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const compressed = compressElementToJpeg(sampleCanvas, sampleCanvas.width, sampleCanvas.height);
+            await finalizePreparedImageAndAnalyze(compressed);
+        }
+
+        function setScannerLoading(isLoading, title = '', desc = '') {
+            const box = document.getElementById('scanner-loading-box');
+            const actions = document.getElementById('scanner-preview-actions');
+            if (isLoading) {
+                document.getElementById('scanner-loading-title').textContent = title;
+                document.getElementById('scanner-loading-desc').textContent = desc;
+                box.classList.remove('hidden');
+                actions.classList.add('hidden');
+            } else {
+                box.classList.add('hidden');
+                actions.classList.remove('hidden');
+            }
+        }
+
+        function resetScanner() {
+            stopLiveCamera(false);
+            preparedImageBase64 = null;
+            preparedImageDataUrl = null;
+            isAnalyzingPhoto = false;
+            document.getElementById('native-camera-input').value = '';
+            document.getElementById('gallery-file-input').value = '';
+            document.getElementById('scanner-preview-box').classList.add('hidden');
+            document.getElementById('scanner-result-box').classList.add('hidden');
+            document.getElementById('scanner-meta-badge').classList.add('hidden');
+            document.getElementById('scanner-dropzone').classList.remove('hidden');
+            setScannerLoading(false);
+            hideScannerError();
+        }
+
+        function showScannerError(title, message, techDetail = '', allowRetry = false, allowNative = false) {
+            document.getElementById('scanner-error-title').textContent = title;
+            document.getElementById('scanner-error-message').textContent = message;
+
+            const detailEl = document.getElementById('scanner-error-detail');
+            if (techDetail) {
+                detailEl.textContent = `Détail technique : ${techDetail}`;
+                detailEl.classList.remove('hidden');
+            } else {
+                detailEl.classList.add('hidden');
+            }
+
+            document.getElementById('btn-error-retry').classList.toggle('hidden', !allowRetry);
+            document.getElementById('btn-error-native').classList.toggle('hidden', !allowNative);
+            document.getElementById('scanner-error-box').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function hideScannerError() {
+            document.getElementById('scanner-error-box').classList.add('hidden');
+        }
+
+        // =========================================================================
+        // 6. APPEL API GEMINI VISION & RECHERCHE IA + PARSEUR JSON ULTRA-ROBUSTE
+        // =========================================================================
+
+        const GEMINI_JSON_TEMPLATE = `{
+  "estPlante": true,
+  "raisonRefus": "",
+  "confiance": "Élevée (95%)",
+  "nomCommun": "Nom commun en français",
+  "nomScientifique": "Nom botanique latin",
+  "famille": "Famille botanique (ex: Rosaceae)",
+  "categorie": "Fleur coupée" | "Plante verte" | "Plante fleurie" | "Feuillage",
+  "descriptionCourte": "Description synthétique de 1 à 2 phrases",
+  "saisons": ["Printemps", "Été"],
+  "picQualite": "Ex: Mai à Juillet",
+  "toxiciteAnimaux": "Ex: Sans danger pour chiens et chats OU Toxique pour chiens et chats",
+  "petFriendly": true,
+  "difficulte": "Facile" | "Modéré" | "Expert",
+  "entretienClient": {
+    "arrosage": "Conseil d'arrosage précis",
+    "luminosite": "Exposition lumineuse idéale",
+    "temperature": "Plage de température idéale",
+    "substratEngrais": "Type d'eau, substrat ou engrais recommandé",
+    "conseilsPratiques": "Conseil concret facile à appliquer chez soi"
+  },
+  "coinProFleuriste": {
+    "dureeEnVase": "Ex: 7 à 10 jours (ou en pot)",
+    "preparationTiges": "Geste technique : coupe en biseau/droite, effeuillage, hydratation",
+    "chambreFroide": "Température idéale de conservation en atelier",
+    "sensibiliteEthylene": "Faible" | "Moyenne" | "Élevée",
+    "associationsBouquet": "Idées d'associations florales et feuillages",
+    "langageDesFleurs": "Signification symbolique"
+  }
+}`;
+
+        /**
+         * Parseur JSON ultra-robuste :
+         * - Supprime les balises markdown éventuelles (```json ... ```)
+         * - Extrait le bloc entre la première '{' et la dernière '}' si du texte parasite entoure le JSON
+         */
+        function parseRobustJSON(rawText) {
+            if (!rawText || typeof rawText !== 'string') {
+                throw new Error("Réponse texte vide renvoyée par le modèle.");
+            }
+            let cleaned = rawText.trim();
+            // Retrait des blocs markdown éventuels
+            cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+
+            try {
+                return JSON.parse(cleaned);
+            } catch (_) {
+                const firstBrace = cleaned.indexOf('{');
+                const lastBrace = cleaned.lastIndexOf('}');
+                if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+                    const extracted = cleaned.slice(firstBrace, lastBrace + 1);
+                    return JSON.parse(extracted);
+                }
+                throw new Error("Impossible d'extraire un objet JSON valide depuis la réponse IA.");
+            }
+        }
+
+        /**
+         * Normalisation complète avec valeurs par défaut sûres pour qu'aucun champ manquant ne plante l'UI.
+         */
+        function normalizePlantData(raw) {
+            const validCategories = ["Fleur coupée", "Plante verte", "Plante fleurie", "Feuillage"];
+            const validSeasons = ["Printemps", "Été", "Automne", "Hiver", "Toute l'année"];
+            const validDiff = ["Facile", "Modéré", "Expert"];
+            const validEth = ["Faible", "Moyenne", "Élevée"];
+
+            const rawSeasons = Array.isArray(raw?.saisons) ? raw.saisons : [];
+            const saisons = rawSeasons.filter(s => validSeasons.includes(s));
+
+            const toxiciteText = raw?.toxiciteAnimaux || raw?.toxicite?.animaux || "À vérifier selon l'animal";
+            const inferredPetFriendly = typeof raw?.petFriendly === 'boolean'
+                ? raw.petFriendly
+                : /sans danger|non toxique|pet-friendly|aucune toxicité/i.test(toxiciteText);
+
+            return {
+                id: 'ai-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                isCustom: true,
+                estPlante: raw?.estPlante !== false,
+                raisonRefus: raw?.raisonRefus || "",
+                confiance: raw?.confiance || "Élevée",
+                nomCommun: raw?.nomCommun || "Plante identifiée",
+                nomScientifique: raw?.nomScientifique || raw?.nomBotanique || "Espèce botanique",
+                famille: raw?.famille || "Famille botanique",
+                categorie: validCategories.includes(raw?.categorie) ? raw.categorie : "Fleur coupée",
+                descriptionCourte: raw?.descriptionCourte || "Espèce identifiée par l'assistant botanique FloraPro.",
+                saisons: saisons.length > 0 ? saisons : ["Printemps", "Été"],
+                picQualite: raw?.picQualite || raw?.periodeFloraison || "Selon saisonnalité",
+                toxiciteAnimaux: toxiciteText,
+                petFriendly: inferredPetFriendly,
+                difficulte: validDiff.includes(raw?.difficulte) ? raw.difficulte : "Facile",
+                entretienClient: {
+                    arrosage: raw?.entretienClient?.arrosage || raw?.entretien?.arrosage || "Modéré, eau fraîche renouvelée régulièrement.",
+                    luminosite: raw?.entretienClient?.luminosite || raw?.entretien?.lumiere || "Lumière douce indirecte.",
+                    temperature: raw?.entretienClient?.temperature || raw?.entretien?.temperature || "16°C à 22°C",
+                    substratEngrais: raw?.entretienClient?.substratEngrais || raw?.entretien?.substrat || "Eau propre + conservateur floral ou terreau drainant.",
+                    conseilsPratiques: raw?.entretienClient?.conseilsPratiques || "Éloigner des courants d'air froid et des sources de chaleur directe."
+                },
+                coinProFleuriste: {
+                    dureeEnVase: raw?.coinProFleuriste?.dureeEnVase || raw?.conseilsFleuriste?.dureeEnVase || "7 à 10 jours",
+                    preparationTiges: raw?.coinProFleuriste?.preparationTiges || raw?.conseilsFleuriste?.preparationTiges || "Coupe en biseau sur 2 cm, retirer les feuilles immergées.",
+                    chambreFroide: raw?.coinProFleuriste?.chambreFroide || raw?.conseilsFleuriste?.conservationChambreFroide || "2°C à 5°C",
+                    sensibiliteEthylene: validEth.includes(raw?.coinProFleuriste?.sensibiliteEthylene) ? raw.coinProFleuriste.sensibiliteEthylene : "Moyenne",
+                    associationsBouquet: raw?.coinProFleuriste?.associationsBouquet || raw?.conseilsFleuriste?.associationsBouquet || "Eucalyptus, feuillages de saison",
+                    langageDesFleurs: raw?.coinProFleuriste?.langageDesFleurs || raw?.langageDesFleurs || "Élégance naturelle et délicatesse."
+                }
+            };
+        }
+
+        /**
+         * Fonction centrale d'appel à l'API Gemini :
+         * - Dans l'aperçu intégré : appelle directement l'endpoint Gemini avec la clé injectée.
+         * - Sur Netlify / domaine externe : passe par la Netlify Function sécurisée (/.netlify/functions/gemini).
+         * Inclut un retry automatique (429/503/réseau), un timeout de 45s et des messages d'erreur clairs.
+         */
+        async function callGeminiAPI(payload, maxRetries = 2) {
+            const usePreview = isPreviewEnvironment();
+            const url = usePreview
+                ? `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`
+                : '/.netlify/functions/gemini';
+
+            // Nettoyage du payload : uniquement contents et generationConfig (responseMimeType)
+            const cleanPayload = {
+                contents: payload.contents,
+                generationConfig: {
+                    responseMimeType: "application/json"
+                }
+            };
+
+            let delayMs = 1200;
+            let lastError = null;
+
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 45000);
+
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(cleanPayload),
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+
+                    if (!response.ok) {
+                        let apiErrMsg = '';
+                        try {
+                            const errJson = await response.json();
+                            apiErrMsg = errJson?.error?.message || errJson?.error || '';
+                        } catch (_) {}
+
+                        const status = response.status;
+
+                        // Messages d'erreur dédiés au déploiement Netlify
+                        if (!usePreview && status === 404) {
+                            throw new Error(
+                                "Fonction Netlify introuvable (404). Assurez-vous d'avoir déployé le dossier complet avec « netlify/functions/gemini.js » via GitHub ou Netlify CLI (et non par simple glisser-déposer d'un seul fichier HTML)."
+                            );
+                        }
+
+                        if (!usePreview && status === 500 && /GEMINI_API_KEY/i.test(apiErrMsg)) {
+                            throw new Error(
+                                "Clé API manquante sur Netlify (500). Ajoutez la variable d'environnement « GEMINI_API_KEY » dans Site configuration → Environment variables sur Netlify, puis redéployez le site."
+                            );
+                        }
+
+                        const retryable = status === 429 || status === 503 || status === 500 || status === 502 || status === 504;
+                        lastError = new Error(`HTTP ${status}${apiErrMsg ? ' : ' + apiErrMsg : ''}`);
+
+                        if (retryable && attempt < maxRetries) {
+                            await new Promise(resolve => setTimeout(resolve, delayMs));
+                            delayMs *= 2;
+                            continue;
+                        }
+                        throw lastError;
+                    }
+
+                    const data = await response.json();
+                    const candidate = data?.candidates?.[0];
+                    const parts = candidate?.content?.parts || [];
+                    const fullText = parts.map(p => p.text || '').join('').trim();
+
+                    if (!fullText) {
+                        const finishReason = candidate?.finishReason || 'réponse vide';
+                        throw new Error(`Réponse IA vide (${finishReason}).`);
+                    }
+
+                    return parseRobustJSON(fullText);
+
+                } catch (err) {
+                    clearTimeout(timeoutId);
+                    lastError = err.name === 'AbortError'
+                        ? new Error("Délai d'attente dépassé (45s). Connexion trop lente.")
+                        : err;
+
+                    const isTransient = err.name === 'TypeError' || err.name === 'AbortError' || /network|fetch|failed to fetch/i.test(err.message || '');
+                    if (isTransient && attempt < maxRetries) {
+                        await new Promise(resolve => setTimeout(resolve, delayMs));
+                        delayMs *= 2;
+                        continue;
+                    }
+                    throw lastError;
+                }
+            }
+            throw lastError || new Error("Erreur inconnue lors de la communication avec Gemini.");
+        }
+
+        // Analyse de la photo compressée via Gemini Vision
+        async function analyzePreparedPhoto() {
+            if (!preparedImageBase64 || isAnalyzingPhoto) return;
+
+            isAnalyzingPhoto = true;
+            hideScannerError();
+            setScannerLoading(true, "Analyse botanique en cours...", "Identification de l'espèce, des saisons et des conseils pro fleuriste via Gemini Vision.");
+            document.getElementById('scanner-result-box').classList.add('hidden');
+
+            const prompt = `Tu es un maître fleuriste et botaniste expert. Analyse cette image.
+1. Si l'image ne montre AUCUNE fleur, plante, feuillage, bouquet ou végétal identifiable, réponds avec "estPlante": false et explique brièvement pourquoi dans "raisonRefus" en français.
+2. Si l'image montre une fleur, un feuillage ou une plante (y compris un dessin ou une illustration botanique), identifie-la avec précision et retourne UNIQUEMENT un objet JSON valide en français respectant exactement cette structure (sans aucun texte avant ou après) :
+${GEMINI_JSON_TEMPLATE}`;
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: prompt },
+                        {
+                            inlineData: {
+                                mimeType: "image/jpeg",
+                                data: preparedImageBase64
+                            }
+                        }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json"
+                }
+            };
+
+            try {
+                const rawJson = await callGeminiAPI(payload, 2);
+                const plant = normalizePlantData(rawJson);
+
+                isAnalyzingPhoto = false;
+                setScannerLoading(false);
+
+                if (!plant.estPlante) {
+                    renderNotAPlantNotice('scanner-result-box', plant.raisonRefus);
+                    return;
+                }
+
+                lastScannedPlant = plant;
+                renderAIPlantResult('scanner-result-box', plant, 'scanner');
+
+            } catch (err) {
+                isAnalyzingPhoto = false;
+                setScannerLoading(false);
+                showScannerError(
+                    "L'analyse de la photo a échoué",
+                    "Vérifiez votre connexion internet et la configuration Netlify, puis réessayez. Vous pouvez aussi utiliser la recherche par nom.",
+                    err.message || String(err),
+                    true,
+                    false
+                );
+            }
+        }
+
+        // Recherche IA par nom depuis l'onglet Base de données
+        async function searchPlantWithAI() {
+            const query = document.getElementById('db-search-input').value.trim();
+            if (!query) {
+                showToast("Tapez le nom d'une fleur ou plante à rechercher.");
+                document.getElementById('db-search-input').focus();
+                return;
+            }
+
+            document.getElementById('db-ai-error').classList.add('hidden');
+            document.getElementById('db-ai-result').classList.add('hidden');
+            document.getElementById('db-ai-loading').classList.remove('hidden');
+
+            const prompt = `Tu es un maître fleuriste et botaniste expert. Génère une fiche botanique et fleuriste complète en français pour : "${query}".
+Si "${query}" ne correspond à aucune plante, fleur ou végétal existant, mets "estPlante": false et explique pourquoi dans "raisonRefus".
+Sinon, retourne UNIQUEMENT un objet JSON valide en français respectant exactement cette structure :
+${GEMINI_JSON_TEMPLATE}`;
+
+            const payload = {
+                contents: [{ role: "user", parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json"
+                }
+            };
+
+            try {
+                const rawJson = await callGeminiAPI(payload, 2);
+                const plant = normalizePlantData(rawJson);
+                document.getElementById('db-ai-loading').classList.add('hidden');
+
+                if (!plant.estPlante) {
+                    renderNotAPlantNotice('db-ai-result', plant.raisonRefus || `« ${query} » ne correspond pas à une plante ou une fleur connue.`);
+                    return;
+                }
+
+                lastSearchedAIPlant = plant;
+                renderAIPlantResult('db-ai-result', plant, 'search');
+
+            } catch (err) {
+                document.getElementById('db-ai-loading').classList.add('hidden');
+                document.getElementById('db-ai-error-msg').textContent = `Impossible de générer la fiche pour « ${query} ».`;
+                document.getElementById('db-ai-error-detail').textContent = `Détail technique : ${err.message || String(err)}`;
+                document.getElementById('db-ai-error').classList.remove('hidden');
+                lucide.createIcons();
+            }
+        }
+
+        function renderNotAPlantNotice(containerId, reason) {
+            const box = document.getElementById(containerId);
+            box.innerHTML = `
+                <div class="bg-amber-50 border-2 border-amber-200 rounded-3xl p-6 text-center">
+                    <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
+                        <i data-lucide="help-circle" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="font-serif text-xl font-bold text-amber-900 mb-1">Aucune fleur ou plante détectée</h3>
+                    <p class="text-sm text-amber-800 max-w-md mx-auto mb-5">${escapeHtml(reason || "Cette image ne semble pas contenir de végétal identifiable.")}</p>
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <button type="button" onclick="openNativeCamera()" class="inline-flex items-center gap-2 bg-forest hover:bg-forestDark text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition">
+                            <i data-lucide="camera" class="w-4 h-4"></i>
+                            Reprendre une photo
+                        </button>
+                        <button type="button" onclick="switchToTextSearchFallback()" class="inline-flex items-center gap-2 bg-white border border-amber-300 text-amber-900 font-semibold px-5 py-2.5 rounded-xl text-sm transition">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                            Rechercher par nom
+                        </button>
+                    </div>
+                </div>
+            `;
+            box.classList.remove('hidden');
+            lucide.createIcons();
+            box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function renderAIPlantResult(containerId, plant, source) {
+            const box = document.getElementById(containerId);
+            const alreadySaved = plants.some(p => p.id === plant.id);
+            const saveFn = source === 'scanner' ? 'saveScannedPlantToDatabase()' : 'saveSearchedAIPlantToDatabase()';
+            const cardFn = source === 'scanner' ? 'openCareCardForPlant(lastScannedPlant)' : 'openCareCardForPlant(lastSearchedAIPlant)';
+
+            box.innerHTML = `
+                <div class="bg-white rounded-3xl shadow-md border-2 border-forest/20 overflow-hidden">
+                    <div class="bg-forest text-cream px-5 sm:px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                                <span class="text-xs font-bold uppercase tracking-wider bg-terracotta text-white px-2.5 py-0.5 rounded-full">Identifié par IA</span>
+                                <span class="text-xs bg-white/15 px-2.5 py-0.5 rounded-full">${escapeHtml(plant.categorie)}</span>
+                                <span class="text-xs bg-emerald-500/25 text-emerald-100 px-2.5 py-0.5 rounded-full font-semibold">Confiance : ${escapeHtml(plant.confiance)}</span>
+                            </div>
+                            <h3 class="font-serif text-2xl sm:text-3xl font-bold leading-tight">${escapeHtml(plant.nomCommun)}</h3>
+                            <p class="text-sageLight/85 text-sm mt-0.5">
+                                <span class="italic">${escapeHtml(plant.nomScientifique)}</span> • Famille : ${escapeHtml(plant.famille)}
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 shrink-0">
+                            <button type="button" id="btn-save-${escapeHtml(plant.id)}" onclick="${saveFn}" class="inline-flex items-center justify-center gap-2 ${alreadySaved ? 'bg-sage' : 'bg-terracotta hover:bg-terracottaHover'} text-white font-semibold px-4 py-2.5 rounded-xl shadow-sm transition text-sm">
+                                <i data-lucide="${alreadySaved ? 'check' : 'plus-circle'}" class="w-4 h-4"></i>
+                                <span>${alreadySaved ? 'Ajoutée à ma base' : 'Ajouter à ma base de données'}</span>
+                            </button>
+                            <button type="button" onclick="${cardFn}" class="inline-flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 text-white font-semibold px-4 py-2.5 rounded-xl transition text-sm">
+                                <i data-lucide="printer" class="w-4 h-4"></i>
+                                <span>Carte client</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-5 sm:p-6 space-y-5">
+                        ${buildDetailedPlantBodyHTML(plant)}
+                    </div>
+                </div>
+            `;
+            box.classList.remove('hidden');
+            lucide.createIcons();
+            box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function savePlantRecordToDatabase(plant) {
+            if (!plant) return;
+            const exists = plants.some(p => p.id === plant.id);
+            if (!exists) {
+                plants.unshift(plant);
+                saveAppState();
+                showToast(`« ${plant.nomCommun} » ajoutée à votre base de données !`);
+                if (currentTab === 'database') renderDatabase();
+                const btn = document.getElementById(`btn-save-${plant.id}`);
+                if (btn) {
+                    btn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i><span>Ajoutée à ma base</span>`;
+                    btn.classList.remove('bg-terracotta', 'hover:bg-terracottaHover');
+                    btn.classList.add('bg-sage');
+                    lucide.createIcons();
+                }
+            } else {
+                showToast("Cette fiche est déjà dans votre base.");
+            }
+        }
+
+        function saveScannedPlantToDatabase() { savePlantRecordToDatabase(lastScannedPlant); }
+        function saveSearchedAIPlantToDatabase() { savePlantRecordToDatabase(lastSearchedAIPlant); }
+
+        // =========================================================================
+        // 7. RENDU BASE DE DONNÉES, CALENDRIER & MA BOUTIQUE
+        // =========================================================================
+        function createPlantCardHTML(plant) {
+            const isFav = favorites.includes(plant.id);
+            const petSafe = isPlantPetFriendly(plant);
+            const seasonsBadges = (plant.saisons || []).slice(0, 4).map(s =>
+                `<span class="text-[11px] px-2 py-0.5 rounded-md bg-cream text-forest font-medium">${escapeHtml(s)}</span>`
+            ).join('');
+
+            return `
+                <article onclick="openDetailModal('${escapeHtml(plant.id)}')" class="group bg-white rounded-2xl border border-creamDark hover:border-forest/40 shadow-sm hover:shadow-md transition-all p-5 flex flex-col cursor-pointer">
+                    <div class="flex items-start justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-10 h-10 rounded-xl bg-sageLight flex items-center justify-center text-lg shrink-0">${getCategoryEmoji(plant.categorie)}</span>
+                            <div class="min-w-0">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-sage block">${escapeHtml(plant.categorie)}</span>
+                                <h3 class="font-serif text-lg font-bold text-forest group-hover:text-terracotta transition leading-snug truncate">${escapeHtml(plant.nomCommun)}</h3>
+                            </div>
+                        </div>
+                        <button type="button" onclick="event.stopPropagation(); toggleFavorite('${escapeHtml(plant.id)}')" class="p-2 rounded-xl hover:bg-cream transition shrink-0 ${isFav ? 'text-terracotta' : 'text-gray-300 hover:text-terracotta'}" title="Épingler dans Ma Boutique">
+                            <i data-lucide="star" class="w-5 h-5 ${isFav ? 'fill-current' : ''}"></i>
+                        </button>
+                    </div>
+
+                    <p class="text-xs italic text-gray-400 mb-2 truncate">${escapeHtml(plant.nomScientifique)} • ${escapeHtml(plant.famille)}</p>
+                    <p class="text-sm text-gray-600 line-clamp-2 mb-4 flex-1">${escapeHtml(plant.descriptionCourte)}</p>
+
+                    <div class="flex flex-wrap gap-1.5 mb-3">
+                        ${seasonsBadges}
+                    </div>
+
+                    <div class="pt-3 border-t border-creamDark flex items-center justify-between gap-2 text-xs text-gray-500">
+                        <span class="inline-flex items-center gap-1 font-medium text-forest truncate">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-sage shrink-0"></i>
+                            <span class="truncate">${escapeHtml(plant.coinProFleuriste?.dureeEnVase || 'Variable')}</span>
+                        </span>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${petSafe ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">
+                            ${petSafe ? '🐾 Pet-friendly' : '⚠️ Toxicité'}
+                        </span>
+                    </div>
+                </article>
+            `;
+        }
+
+        function renderDatabase() {
+            const q = document.getElementById('db-search-input').value.trim().toLowerCase();
+            const cat = document.getElementById('filter-category').value;
+            const season = document.getElementById('filter-season').value;
+            const diff = document.getElementById('filter-difficulty').value;
+            const petOnly = document.getElementById('filter-pet-friendly').checked;
+
+            const filtered = plants.filter(p => {
+                const matchText = !q ||
+                    (p.nomCommun || '').toLowerCase().includes(q) ||
+                    (p.nomScientifique || '').toLowerCase().includes(q) ||
+                    (p.famille || '').toLowerCase().includes(q) ||
+                    (p.coinProFleuriste?.langageDesFleurs || '').toLowerCase().includes(q);
+                const matchCat = cat === 'all' || p.categorie === cat;
+                const matchSeason = season === 'all' || (p.saisons || []).includes(season);
+                const matchDiff = diff === 'all' || p.difficulte === diff;
+                const matchPet = !petOnly || isPlantPetFriendly(p);
+                return matchText && matchCat && matchSeason && matchDiff && matchPet;
+            });
+
+            document.getElementById('db-count').textContent = `${filtered.length} fiche${filtered.length > 1 ? 's' : ''} affichée${filtered.length > 1 ? 's' : ''} sur ${plants.length}`;
+            const grid = document.getElementById('db-grid');
+            const empty = document.getElementById('db-empty');
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                document.getElementById('db-empty-term').textContent = q || 'cette plante';
+                empty.classList.remove('hidden');
+            } else {
+                empty.classList.add('hidden');
+                grid.innerHTML = filtered.map(createPlantCardHTML).join('');
+            }
+            lucide.createIcons();
+        }
+
+        function resetDatabaseFilters() {
+            document.getElementById('db-search-input').value = '';
+            document.getElementById('filter-category').value = 'all';
+            document.getElementById('filter-season').value = 'all';
+            document.getElementById('filter-difficulty').value = 'all';
+            document.getElementById('filter-pet-friendly').checked = false;
+            document.getElementById('db-ai-result').classList.add('hidden');
+            document.getElementById('db-ai-error').classList.add('hidden');
+            renderDatabase();
+        }
+
+        function selectCalendarSeason(season) {
+            currentCalendarSeason = season;
+            document.querySelectorAll('.cal-season-btn').forEach(btn => {
+                btn.classList.remove('bg-forest', 'text-cream', 'border-forest', 'shadow-md');
+                btn.classList.add('bg-white', 'text-forest', 'border-creamDark', 'hover:bg-sageLight/50');
+            });
+
+            const btnId = season === "Toute l'année" ? 'cal-btn-Toute' : `cal-btn-${season}`;
+            const active = document.getElementById(btnId);
+            if (active) {
+                active.classList.add('bg-forest', 'text-cream', 'border-forest', 'shadow-md');
+                active.classList.remove('bg-white', 'text-forest', 'border-creamDark');
+            }
+
+            const tip = SEASON_TIPS[season] || SEASON_TIPS["Printemps"];
+            document.getElementById('calendar-banner-title').textContent = tip.title;
+            document.getElementById('calendar-banner-desc').textContent = tip.desc;
+
+            const seasonalPlants = plants.filter(p => (p.saisons || []).includes(season));
+            document.getElementById('calendar-grid').innerHTML = seasonalPlants.map(p => {
+                // Carte enrichie du pic de qualité pour le calendrier
+                const isFav = favorites.includes(p.id);
+                return `
+                    <article onclick="openDetailModal('${escapeHtml(p.id)}')" class="group bg-white rounded-2xl border border-creamDark hover:border-forest/40 shadow-sm hover:shadow-md transition-all p-5 flex flex-col cursor-pointer">
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="w-10 h-10 rounded-xl bg-sageLight flex items-center justify-center text-lg shrink-0">${getCategoryEmoji(p.categorie)}</span>
+                                <div class="min-w-0">
+                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-sage block">${escapeHtml(p.categorie)}</span>
+                                    <h3 class="font-serif text-lg font-bold text-forest group-hover:text-terracotta transition truncate">${escapeHtml(p.nomCommun)}</h3>
+                                </div>
+                            </div>
+                            <button type="button" onclick="event.stopPropagation(); toggleFavorite('${escapeHtml(p.id)}')" class="p-2 rounded-xl hover:bg-cream transition ${isFav ? 'text-terracotta' : 'text-gray-300 hover:text-terracotta'}">
+                                <i data-lucide="star" class="w-5 h-5 ${isFav ? 'fill-current' : ''}"></i>
+                            </button>
+                        </div>
+                        <div class="bg-terracottaLight/60 text-terracotta rounded-xl px-3 py-2 text-xs font-semibold mb-3 flex items-start gap-2">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0 mt-0.5"></i>
+                            <span>Pic qualité : ${escapeHtml(p.picQualite || 'Selon saison')}</span>
+                        </div>
+                        <p class="text-sm text-gray-600 line-clamp-2 flex-1 mb-3">${escapeHtml(p.descriptionCourte)}</p>
+                        <div class="pt-3 border-t border-creamDark flex items-center justify-between text-xs text-forest font-medium">
+                            <span>❄️ ${escapeHtml(p.coinProFleuriste?.chambreFroide || '-')}</span>
+                            <span>⏳ ${escapeHtml(p.coinProFleuriste?.dureeEnVase || '-')}</span>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function setShopView(view) {
+            currentShopView = view;
+            renderShopView();
+        }
+
+        function renderShopView() {
+            const favBtn = document.getElementById('shop-tab-favs');
+            const cusBtn = document.getElementById('shop-tab-custom');
+
+            if (currentShopView === 'favs') {
+                favBtn.classList.add('bg-forest', 'text-white');
+                favBtn.classList.remove('text-forest');
+                cusBtn.classList.remove('bg-forest', 'text-white');
+                cusBtn.classList.add('text-forest');
+            } else {
+                cusBtn.classList.add('bg-forest', 'text-white');
+                cusBtn.classList.remove('text-forest');
+                favBtn.classList.remove('bg-forest', 'text-white');
+                favBtn.classList.add('text-forest');
+            }
+
+            const list = currentShopView === 'favs'
+                ? plants.filter(p => favorites.includes(p.id))
+                : plants.filter(p => p.isCustom);
+
+            const grid = document.getElementById('favorites-grid');
+            const empty = document.getElementById('favorites-empty');
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                document.getElementById('favorites-empty-title').textContent = currentShopView === 'favs'
+                    ? "Aucun favori épinglé"
+                    : "Aucune fiche ajoutée manuellement ou par IA";
+                document.getElementById('favorites-empty-desc').textContent = currentShopView === 'favs'
+                    ? "Cliquez sur l'étoile d'une plante dans la base pour l'avoir sous la main au comptoir."
+                    : "Scannez une fleur avec l'IA ou créez une fiche manuelle pour enrichir votre catalogue personnel.";
+                empty.classList.remove('hidden');
+            } else {
+                empty.classList.add('hidden');
+                grid.innerHTML = list.map(createPlantCardHTML).join('');
+            }
+            updateBadges();
+            lucide.createIcons();
+        }
+
+        function toggleFavorite(id) {
+            if (favorites.includes(id)) {
+                favorites = favorites.filter(f => f !== id);
+                showToast("Retirée de vos favoris Boutique");
+            } else {
+                favorites.push(id);
+                showToast("Épinglée dans Ma Boutique !");
+            }
+            saveAppState();
+            if (currentTab === 'database') renderDatabase();
+            if (currentTab === 'calendar') selectCalendarSeason(currentCalendarSeason);
+            if (currentTab === 'favorites') renderShopView();
+        }
+
+        // =========================================================================
+        // 8. FICHE DÉTAILLÉE & GÉNÉRATEUR DE CARTE D'ENTRETIEN CLIENT
+        // =========================================================================
+        function buildDetailedPlantBodyHTML(p) {
+            const petSafe = isPlantPetFriendly(p);
+            const eth = p.coinProFleuriste?.sensibiliteEthylene || 'Moyenne';
+            const ethStyle = eth === 'Élevée' ? 'bg-red-100 text-red-800' :
+                             eth === 'Moyenne' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800';
+
+            return `
+                <p class="text-gray-700 text-sm sm:text-base leading-relaxed">${escapeHtml(p.descriptionCourte)}</p>
+
+                <!-- Saisonnalité & Toxicité Animaux -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-white rounded-2xl p-4 border border-creamDark">
+                        <div class="flex items-center gap-2 text-forest font-semibold text-sm mb-2">
+                            <i data-lucide="calendar" class="w-4 h-4 text-terracotta"></i>
+                            Saisons & Pic de qualité
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 mb-2">
+                            ${(p.saisons || []).map(s => `<span class="text-xs px-2.5 py-0.5 rounded-full bg-sageLight text-forest font-semibold">${escapeHtml(s)}</span>`).join('')}
+                        </div>
+                        <p class="text-xs text-gray-600"><strong>Pic :</strong> ${escapeHtml(p.picQualite || 'Selon saison')}</p>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-4 border ${petSafe ? 'border-emerald-200 bg-emerald-50/30' : 'border-amber-200 bg-amber-50/30'}">
+                        <div class="flex items-center gap-2 font-semibold text-sm mb-2 ${petSafe ? 'text-emerald-800' : 'text-amber-900'}">
+                            <i data-lucide="${petSafe ? 'shield-check' : 'shield-alert'}" class="w-4 h-4"></i>
+                            Toxicité Animaux
+                        </div>
+                        <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full mb-1.5 ${petSafe ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}">
+                            ${petSafe ? '🐾 Pet-friendly' : '⚠️ Prudence animaux'}
+                        </span>
+                        <p class="text-xs text-gray-700 leading-relaxed">${escapeHtml(p.toxiciteAnimaux || 'Non renseigné')}</p>
+                    </div>
+                </div>
+
+                <!-- COIN PRO FLEURISTE -->
+                <div class="bg-forest/5 rounded-2xl p-5 border border-forest/15">
+                    <div class="flex items-center justify-between flex-wrap gap-2 mb-3.5">
+                        <h4 class="font-serif text-lg font-bold text-forest flex items-center gap-2">
+                            <i data-lucide="scissors" class="w-5 h-5 text-terracotta"></i>
+                            Coin Pro Fleuriste
+                        </h4>
+                        <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${ethStyle}">
+                            Sensibilité éthylène : ${escapeHtml(eth)}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                        <div class="bg-white rounded-xl p-3 border border-forest/10">
+                            <span class="text-[11px] font-bold text-sage uppercase block mb-0.5">Durée de vie en vase</span>
+                            <span class="text-forest font-semibold">${escapeHtml(p.coinProFleuriste?.dureeEnVase || '-')}</span>
+                        </div>
+                        <div class="bg-white rounded-xl p-3 border border-forest/10">
+                            <span class="text-[11px] font-bold text-sage uppercase block mb-0.5">Température chambre froide</span>
+                            <span class="text-forest font-semibold">${escapeHtml(p.coinProFleuriste?.chambreFroide || '-')}</span>
+                        </div>
+                        <div class="bg-white rounded-xl p-3 border border-forest/10 sm:col-span-2">
+                            <span class="text-[11px] font-bold text-sage uppercase block mb-0.5">Préparation & coupe des tiges</span>
+                            <p class="text-gray-700 leading-relaxed">${escapeHtml(p.coinProFleuriste?.preparationTiges || '-')}</p>
+                        </div>
+                        <div class="bg-white rounded-xl p-3 border border-forest/10 sm:col-span-2">
+                            <span class="text-[11px] font-bold text-sage uppercase block mb-0.5">Associations bouquets recommandées</span>
+                            <p class="text-gray-700">${escapeHtml(p.coinProFleuriste?.associationsBouquet || '-')}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ENTRETIEN CLIENT -->
+                <div class="bg-white rounded-2xl p-5 border border-creamDark">
+                    <h4 class="font-serif text-lg font-bold text-forest mb-3.5 flex items-center gap-2">
+                        <i data-lucide="droplets" class="w-5 h-5 text-sage"></i>
+                        Entretien Client
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
+                        <div>
+                            <span class="text-[11px] font-bold text-sage uppercase block mb-0.5">💧 Arrosage</span>
+                            <p class="text-gray-700">${escapeHtml(p.entretienClient?.arrosage || '-')}</p>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-bold text-sage uppercase block mb-0.5">☀️ Luminosité</span>
+                            <p class="text-gray-700">${escapeHtml(p.entretienClient?.luminosite || '-')}</p>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-bold text-sage uppercase block mb-0.5">🌡️ Température idéale</span>
+                            <p class="text-gray-700">${escapeHtml(p.entretienClient?.temperature || '-')}</p>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-bold text-sage uppercase block mb-0.5">🌱 Substrat / Engrais</span>
+                            <p class="text-gray-700">${escapeHtml(p.entretienClient?.substratEngrais || '-')}</p>
+                        </div>
+                        <div class="sm:col-span-2 bg-cream/70 rounded-xl p-3">
+                            <span class="text-[11px] font-bold text-sage uppercase block mb-0.5">✨ Conseils pratiques</span>
+                            <p class="text-gray-700">${escapeHtml(p.entretienClient?.conseilsPratiques || '-')}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LANGAGE DES FLEURS -->
+                <div class="bg-terracottaLight/60 rounded-2xl p-4 border border-terracotta/20 flex items-start gap-3">
+                    <i data-lucide="heart" class="w-5 h-5 text-terracotta shrink-0 mt-0.5"></i>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-terracotta block mb-0.5">Langage des fleurs</span>
+                        <p class="text-sm text-gray-800 italic">« ${escapeHtml(p.coinProFleuriste?.langageDesFleurs || 'Symbole de beauté naturelle.')} »</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openDetailModal(id) {
+            const plant = plants.find(p => p.id === id);
+            if (!plant) return;
+            currentDetailPlantId = id;
+
+            const isFav = favorites.includes(id);
+            const petSafe = isPlantPetFriendly(plant);
+
+            document.getElementById('modal-badges').innerHTML = `
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/15">${escapeHtml(plant.categorie)}</span>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-terracotta text-white">Difficulté : ${escapeHtml(plant.difficulte || 'Facile')}</span>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${petSafe ? 'bg-emerald-500/30 text-emerald-100' : 'bg-amber-500/30 text-amber-100'}">${petSafe ? '🐾 Pet-friendly' : '⚠️ Toxicité animaux'}</span>
+            `;
+            document.getElementById('modal-title').textContent = plant.nomCommun;
+            document.getElementById('modal-subtitle').innerHTML = `<span class="italic">${escapeHtml(plant.nomScientifique)}</span> • Famille : ${escapeHtml(plant.famille)}`;
+            document.getElementById('modal-body').innerHTML = buildDetailedPlantBodyHTML(plant);
+
+            document.getElementById('modal-fav-btn').innerHTML = `<i data-lucide="star" class="w-5 h-5 ${isFav ? 'fill-terracotta text-terracotta' : ''}"></i>`;
+            document.getElementById('modal-delete-btn').classList.toggle('hidden', !plant.isCustom);
+
+            document.getElementById('detail-modal').classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            lucide.createIcons();
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function toggleFavoriteFromModal() {
+            if (!currentDetailPlantId) return;
+            toggleFavorite(currentDetailPlantId);
+            const isFav = favorites.includes(currentDetailPlantId);
+            document.getElementById('modal-fav-btn').innerHTML = `<i data-lucide="star" class="w-5 h-5 ${isFav ? 'fill-terracotta text-terracotta' : ''}"></i>`;
+            lucide.createIcons();
+        }
+
+        function deleteCurrentCustomPlant() {
+            if (!currentDetailPlantId) return;
+            const target = plants.find(p => p.id === currentDetailPlantId);
+            if (!target || !target.isCustom) return;
+
+            plants = plants.filter(p => p.id !== currentDetailPlantId);
+            favorites = favorites.filter(f => f !== currentDetailPlantId);
+            saveAppState();
+            closeDetailModal();
+            showToast(`Fiche « ${target.nomCommun} » supprimée.`);
+            if (currentTab === 'database') renderDatabase();
+            if (currentTab === 'calendar') selectCalendarSeason(currentCalendarSeason);
+            if (currentTab === 'favorites') renderShopView();
+        }
+
+        function openCareCardForCurrentDetail() {
+            const plant = plants.find(p => p.id === currentDetailPlantId);
+            if (plant) openCareCardForPlant(plant);
+        }
+
+        function openCareCardForPlant(p) {
+            if (!p) return;
+            currentCareCardPlant = p;
+
+            document.getElementById('card-plant-name').textContent = p.nomCommun;
+            document.getElementById('card-plant-latin').textContent = `${p.nomScientifique} (${p.famille})`;
+            document.getElementById('card-plant-content').innerHTML = `
+                <p><strong>💧 Arrosage :</strong> ${escapeHtml(p.entretienClient?.arrosage)}</p>
+                <p><strong>☀️ Luminosité :</strong> ${escapeHtml(p.entretienClient?.luminosite)}</p>
+                <p><strong>🌡️ Température :</strong> ${escapeHtml(p.entretienClient?.temperature)}</p>
+                <p><strong>🌱 Substrat / Eau :</strong> ${escapeHtml(p.entretienClient?.substratEngrais)}</p>
+                <p><strong>✂️ Geste de votre fleuriste :</strong> ${escapeHtml(p.entretienClient?.conseilsPratiques)}</p>
+                <p><strong>⏳ Tenue estimée :</strong> ${escapeHtml(p.coinProFleuriste?.dureeEnVase)}</p>
+                <p><strong>🐾 Animaux :</strong> ${escapeHtml(p.toxiciteAnimaux)}</p>
+            `;
+            document.getElementById('card-plant-language').textContent = `« ${p.coinProFleuriste?.langageDesFleurs || ''} »`;
+
+            document.getElementById('care-card-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeCareCardModal() {
+            document.getElementById('care-card-modal').classList.add('hidden');
+        }
+
+        // Copie compatible iframe via document.execCommand('copy')
+        function copyCareCardText() {
+            const p = currentCareCardPlant;
+            if (!p) return;
+
+            const text = `🌸 Conseils d'entretien — ${p.nomCommun} (${p.nomScientifique})\n\n` +
+                `💧 Arrosage : ${p.entretienClient?.arrosage}\n` +
+                `☀️ Luminosité : ${p.entretienClient?.luminosite}\n` +
+                `🌡️ Température : ${p.entretienClient?.temperature}\n` +
+                `🌱 Substrat / Eau : ${p.entretienClient?.substratEngrais}\n` +
+                `✂️ Conseil fleuriste : ${p.entretienClient?.conseilsPratiques}\n` +
+                `⏳ Tenue estimée : ${p.coinProFleuriste?.dureeEnVase}\n` +
+                `🐾 Sécurité animaux : ${p.toxiciteAnimaux}\n\n` +
+                `✨ Langage des fleurs : ${p.coinProFleuriste?.langageDesFleurs}`;
+
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast("Carte d'entretien copiée ! Prête à envoyer au client.");
+        }
+
+        // =========================================================================
+        // 9. FORMULAIRE D'AJOUT MANUEL
+        // =========================================================================
+        function openAddModal() {
+            document.getElementById('add-plant-form').reset();
+            document.getElementById('add-modal').classList.remove('hidden');
+        }
+
+        function closeAddModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+        }
+
+        function handleManualAdd(event) {
+            event.preventDefault();
+            const fd = new FormData(event.target);
+            const selectedSeasons = fd.getAll('saisons');
+            const toxText = fd.get('toxiciteAnimaux').trim() || 'À vérifier';
+
+            const newPlant = {
+                id: 'custom-' + Date.now(),
+                isCustom: true,
+                nomCommun: fd.get('nomCommun').trim(),
+                nomScientifique: fd.get('nomScientifique').trim() || 'Espèce horticole',
+                famille: fd.get('famille').trim() || 'Famille botanique',
+                categorie: fd.get('categorie'),
+                descriptionCourte: fd.get('descriptionCourte').trim() || 'Fiche personnalisée ajoutée depuis votre atelier.',
+                saisons: selectedSeasons.length ? selectedSeasons : ['Printemps'],
+                picQualite: fd.get('picQualite').trim() || 'Selon saisonnalité',
+                toxiciteAnimaux: toxText,
+                petFriendly: /sans danger|non toxique|pet-friendly/i.test(toxText),
+                difficulte: fd.get('difficulte'),
+                entretienClient: {
+                    arrosage: fd.get('arrosage').trim() || 'Modéré',
+                    luminosite: fd.get('luminosite').trim() || 'Lumière douce indirecte',
+                    temperature: fd.get('temperature').trim() || '15°C à 22°C',
+                    substratEngrais: fd.get('substratEngrais').trim() || 'Adapté à la variété',
+                    conseilsPratiques: fd.get('conseilsPratiques').trim() || 'Éloigner des radiateurs et courants d’air.'
+                },
+                coinProFleuriste: {
+                    dureeEnVase: fd.get('dureeEnVase').trim() || '7 à 10 jours',
+                    preparationTiges: fd.get('preparationTiges').trim() || 'Coupe en biseau, eau fraîche',
+                    chambreFroide: fd.get('chambreFroide').trim() || '3°C à 5°C',
+                    sensibiliteEthylene: fd.get('sensibiliteEthylene') || 'Moyenne',
+                    associationsBouquet: fd.get('associationsBouquet').trim() || 'Feuillages de saison',
+                    langageDesFleurs: fd.get('langageDesFleurs').trim() || 'Élégance et nature'
+                }
+            };
+
+            plants.unshift(newPlant);
+            saveAppState();
+            closeAddModal();
+            renderDatabase();
+            showToast(`« ${newPlant.nomCommun} » ajoutée à votre base !`);
+        }
+
+        // =========================================================================
+        // 10. INITIALISATION DE L'APPLICATION
+        // =========================================================================
+        window.onload = function () {
+            loadAppState();
+            updateBadges();
+            switchTab('scanner');
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
